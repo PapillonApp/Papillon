@@ -3,7 +3,7 @@
 // Learn more https://docs.expo.io/guides/customizing-metro
 
 const path = require("path");
-const exclusionList = require("metro-config/private/defaults/exclusionList").default;
+const exclusionList = require("@expo/metro/metro-config/defaults/exclusionList").default;
 const { getDefaultConfig } = require("expo/metro-config");
 
 /** @type {import('expo/metro-config').MetroConfig} */
