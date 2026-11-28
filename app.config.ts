@@ -16,7 +16,7 @@ export default {
     ios: {
       appleTeamId: "7RXNP6V83P",
       appStoreUrl:
-        "https://apps.apple.com/us/app/papillon-lappli-scolaire/id6477761165",
+      "https://apps.apple.com/us/app/papillon-lappli-scolaire/id6477761165",
       bundleIdentifier: "xyz.getpapillon.ios",
       associatedDomains: ["applinks:getpapillon.xyz"],
       icon: "./assets/app.icon",
@@ -93,8 +93,8 @@ export default {
       ],
       adaptiveIcon: {
         foregroundImage: "./assets/images/adaptive-icon.png",
-        backgroundColor: "#ffffff",
-        monochromeImage: "./assets/images/monochrome-icon.png",
+          backgroundColor: "#ffffff",
+          monochromeImage: "./assets/images/monochrome-icon.png",
       },
       supportsTablet: true,
       predictiveBackGestureEnabled: false,
@@ -116,6 +116,15 @@ export default {
         },
       ],
       "expo-localization",
+      [
+        "expo-native-sheet-emojis",
+        {
+          searchLocales: [
+            "cs", "de", "el", "en", "es", "fi", "fr", "hi", "hu", "it",
+            "ja", "ko", "nl", "pl", "pt", "ru", "sv", "tr", "uk",
+          ],
+        },
+      ],
       "expo-asset",
       "@react-native-community/datetimepicker",
       [
@@ -130,7 +139,7 @@ export default {
         "expo-image-picker",
         {
           photosPermission:
-            "Papillon utilise ta galerie pour te permettre de personnaliser ta photo de profil",
+          "Papillon utilise ta galerie pour te permettre de personnaliser ta photo de profil",
         },
       ],
       "expo-web-browser",
@@ -139,9 +148,9 @@ export default {
         "expo-location",
         {
           locationWhenInUsePermission:
-            "Papillon utilise ton emplacement pour trouver les établissements autour de toi.",
+          "Papillon utilise ton emplacement pour trouver les établissements autour de toi.",
           cameraPermission:
-            "Papillon utilise ta caméra pour scanner des QR-codes pour te connecter, pour capturer des documents, ou pour des fonctionnalités amusantes telles que les réactions.",
+          "Papillon utilise ta caméra pour scanner des QR-codes pour te connecter, pour capturer des documents, ou pour des fonctionnalités amusantes telles que les réactions.",
         },
       ],
       [

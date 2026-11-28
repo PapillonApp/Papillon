@@ -61,13 +61,24 @@ import { useAccountStore } from "@/stores/account";
 import { Account, ServiceAccount, Services } from "@/stores/account/types";
 import { debug, error, log, warn } from "@/utils/logger/logger";
 
-import { allowAuthRetry, getAuthState, pruneAuthStates } from "../auth/coordinator";
-import { classifyAuthError } from "../auth/errors";
-import { needsUserAction } from "../auth/policy";
-import { AuthFailureReason, AuthStep } from "../auth/types";
+import {
+  AccessDeniedError,
+  AccountDisabledError,
+  AuthenticateError,
+  BadCredentialsError,
+  SessionExpiredError,
+} from "@blockshub/pawnote-lts";
+
 import { AuthenticationError } from "../errors/AuthenticationError";
 import { SecurityChallengeError } from "../errors/SecurityChallengeError";
 import { ServiceUnavailableError } from "../errors/ServiceUnavailableError";
+
+const isPermanentAuthError = (e: unknown): boolean =>
+e instanceof BadCredentialsError ||
+e instanceof AuthenticateError ||
+e instanceof SessionExpiredError ||
+e instanceof AccessDeniedError ||
+e instanceof AccountDisabledError;
 import { Balance } from "./balance";
 import { Kid } from "./kid";
 
@@ -98,37 +109,19 @@ export class AccountManager {
     return this.account;
   }
 
-  /**
-   * The persisted reason wins over the error: only it knows that a rejection
-   * followed an interrupted rotation (credential_lost).
-   */
-  private failureReason(service: ServiceAccount, err: unknown): AuthFailureReason {
-    const state = getAuthState(service.id);
-    if (state?.step === AuthStep.Failed && state.failure) {
-      return state.failure.reason;
-    }
-    return classifyAuthError(err);
-  }
-
-  /**
-   * @param options.force - Explicit retry from the user: lifts a pending
-   * backoff or a block left by a rejected credential.
-   */
-  async refreshAllAccounts(options: { force?: boolean } = {}): Promise<boolean> {
+  async refreshAllAccounts(): Promise<boolean> {
     debug("We're refreshing all services for the account " + this.account.id);
     const hasInternet = await this.hasInternet();
 
     let refreshedAtLeastOne = false;
 
-    const failures: Array<{ service: ServiceAccount; err: unknown; reason: AuthFailureReason }> = [];
+    const failures: Array<{ service: ServiceAccount; err: unknown }> = [];
 
     for (const service of this.account.services) {
       try {
         debug("Trying to refresh " + service.id);
-        // Plugins that know when their session ends keep their instance, so
-        // a renewal already running inside it is joined, not duplicated.
-        const existing = this.clients[service.id];
-        const reusable = existing?.isTokenValid ? existing : undefined;
+        const reusable =
+        service.serviceId === Services.PRONOTE ? this.clients[service.id] : undefined;
         const plugin = reusable ?? this.getServicePluginForAccount(service);
 
         if (!hasInternet && plugin.requiresInternet !== false) {
@@ -136,16 +129,13 @@ export class AccountManager {
           continue;
         }
 
-        if (reusable?.isTokenValid?.()) {
+        if (reusable && reusable.isTokenValid?.()) {
           refreshedAtLeastOne = true;
           debug("Reusing the still valid session of " + service.id);
           continue;
         }
 
         if (plugin?.capabilities.includes(Capabilities.REFRESH)) {
-          if (options.force) {
-            allowAuthRetry(service.id);
-          }
           this.clients[service.id] = await plugin.refreshAccount(service.auth);
           refreshedAtLeastOne = true;
           debug("Successfully refreshed " + service.id);
@@ -153,20 +143,19 @@ export class AccountManager {
           this.clients[service.id] = plugin;
           debug(
             "Plugin for " +
-              service.id +
-              " doesn't support refresh but is available for other capabilities"
+            service.id +
+            " doesn't support refresh but is available for other capabilities"
           );
         }
       } catch (e) {
-        const reason = this.failureReason(service, e);
-        warn(`Refresh failed for ${service.id} (${reason}): ${e}`);
-        failures.push({ service, err: e, reason });
+        warn(`Refresh failed for ${service.id}: ${e}`);
+        failures.push({ service, err: e });
       }
     }
 
     debug(
       "Finished refreshing process for all services, services refreshed: " +
-        Object.keys(this.clients).length
+      Object.keys(this.clients).length
     );
 
     const challenge = failures.find(f => f.err instanceof SecurityChallengeError);
@@ -180,10 +169,9 @@ export class AccountManager {
       );
     }
 
-    // A challenge the app can solve was handled above: any other needs a relink.
-    const authFailure = failures.find(f => needsUserAction(f.reason));
+    const authFailure = failures.find(f => isPermanentAuthError(f.err));
     if (authFailure) {
-      throw new AuthenticationError(String(authFailure.err), authFailure.service, authFailure.reason);
+      throw new AuthenticationError(String(authFailure.err), authFailure.service);
     }
 
     if (!hasInternet && Object.keys(this.clients).length === 0 && this.account.services.length > 0) {
@@ -191,7 +179,7 @@ export class AccountManager {
     }
 
     if (!refreshedAtLeastOne && failures.length > 0) {
-      throw new ServiceUnavailableError(String(failures[0].err), failures[0].service, failures[0].reason);
+      throw new ServiceUnavailableError(String(failures[0].err), failures[0].service);
     }
 
     return refreshedAtLeastOne;
@@ -201,11 +189,11 @@ export class AccountManager {
     return await this.fetchData(
       Capabilities.CANTEEN_BALANCE,
       async client =>
-        client.getCanteenKind ? client.getCanteenKind() : CanteenKind.ARGENT,
-      {
-        multiple: false,
-        clientId,
-      }
+      client.getCanteenKind ? client.getCanteenKind() : CanteenKind.ARGENT,
+                                {
+                                  multiple: false,
+                                  clientId,
+                                }
     );
   }
 
@@ -213,13 +201,13 @@ export class AccountManager {
     return await this.fetchData(
       Capabilities.HAVE_KIDS,
       async client => (client.getKids ? client.getKids() : []),
-      {
-        multiple: true,
-        fallback: async () => getKidsFromCache(),
-        saveToCache: async (data: Kid[]) => {
-          await addKidToDatabase(data);
-        },
-      }
+                                {
+                                  multiple: true,
+                                  fallback: async () => getKidsFromCache(),
+                                saveToCache: async (data: Kid[]) => {
+                                  await addKidToDatabase(data);
+                                },
+                                }
     );
   }
 
@@ -227,14 +215,14 @@ export class AccountManager {
     return await this.fetchData(
       Capabilities.HOMEWORK,
       async client =>
-        client.getHomeworks ? await client.getHomeworks(weekNumber) : [],
-      {
-        multiple: true,
-        fallback: async () => getHomeworksFromCache(weekNumber),
-        saveToCache: async (data: Homework[]) => {
-          await addHomeworkToDatabase(data);
-        },
-      }
+      client.getHomeworks ? await client.getHomeworks(weekNumber) : [],
+                                {
+                                  multiple: true,
+                                  fallback: async () => getHomeworksFromCache(weekNumber),
+                                saveToCache: async (data: Homework[]) => {
+                                  await addHomeworkToDatabase(data);
+                                },
+                                }
     );
   }
 
@@ -242,13 +230,13 @@ export class AccountManager {
     return await this.fetchData(
       Capabilities.NEWS,
       async client => (client.getNews ? await client.getNews() : []),
-      {
-        multiple: true,
-        fallback: async () => getNewsFromCache(),
-        saveToCache: async (data: News[]) => {
-          await addNewsToDatabase(data);
-        },
-      }
+                                {
+                                  multiple: true,
+                                  fallback: async () => getNewsFromCache(),
+                                saveToCache: async (data: News[]) => {
+                                  await addNewsToDatabase(data);
+                                },
+                                }
     );
   }
 
@@ -260,17 +248,17 @@ export class AccountManager {
     return await this.fetchData(
       Capabilities.GRADES,
       async client =>
-        client.getGradesForPeriod
-          ? await client.getGradesForPeriod(period, kid)
-          : error("Bad Implementation"),
-      {
-        multiple: false,
-        clientId,
-        fallback: async () => getCachedPeriodGrades(`${clientId}:${kid?.id ?? ""}:${period.name}`),
-        saveToCache: async (data: PeriodGrades) => {
-          cachePeriodGrades(data, `${clientId}:${kid?.id ?? ""}:${period.name}`);
-        },
-      }
+      client.getGradesForPeriod
+      ? await client.getGradesForPeriod(period, kid)
+      : error("Bad Implementation"),
+                                {
+                                  multiple: false,
+                                  clientId,
+                                  fallback: async () => getCachedPeriodGrades(`${clientId}:${kid?.id ?? ""}:${period.name}`),
+                                saveToCache: async (data: PeriodGrades) => {
+                                  cachePeriodGrades(data, `${clientId}:${kid?.id ?? ""}:${period.name}`);
+                                },
+                                }
     );
   }
 
@@ -278,14 +266,27 @@ export class AccountManager {
     return await this.fetchData(
       Capabilities.GRADES,
       async client =>
-        client.getGradesPeriods ? await client.getGradesPeriods() : [],
-      {
-        multiple: true,
-        fallback: async () => getPeriodsFromCache(),
-        saveToCache: async (data: Period[]) => {
-          await addPeriodsToDatabase(data);
-        },
-      }
+      client.getGradesPeriods ? await client.getGradesPeriods() : [],
+                                {
+                                  multiple: true,
+                                  fallback: async () => {
+                                    const serviceIds = new Set(this.account.services.map(service => service.id));
+                                    const loadedClients = Object.entries(this.clients);
+                                    const gradeClientIds = new Set(
+                                      loadedClients
+                                      .filter(([, client]) => client.capabilities.includes(Capabilities.GRADES))
+                                      .map(([id]) => id)
+                                    );
+
+                                    return (await getPeriodsFromCache()).filter(period =>
+                                    serviceIds.has(period.createdByAccount) &&
+                                    (loadedClients.length === 0 || gradeClientIds.has(period.createdByAccount))
+                                    );
+                                  },
+                                  saveToCache: async (data: Period[]) => {
+                                    await addPeriodsToDatabase(data);
+                                  },
+                                }
     );
   }
 
@@ -304,9 +305,9 @@ export class AccountManager {
       {
         multiple: true,
         fallback: async () => [await getAttendanceFromCache(period)],
-        saveToCache: async (data: Attendance[]) => {
-          await addAttendanceToDatabase(data, period);
-        },
+                                saveToCache: async (data: Attendance[]) => {
+                                  await addAttendanceToDatabase(data, period);
+                                },
       }
     );
   }
@@ -315,14 +316,14 @@ export class AccountManager {
     return await this.fetchData(
       Capabilities.ATTENDANCE_PERIODS,
       async client =>
-        client.getAttendancePeriods ? await client.getAttendancePeriods() : [],
-      {
-        multiple: true,
-        fallback: async () => getPeriodsFromCache(),
-        saveToCache: async (data: Period[]) => {
-          await addPeriodsToDatabase(data);
-        },
-      }
+      client.getAttendancePeriods ? await client.getAttendancePeriods() : [],
+                                {
+                                  multiple: true,
+                                  fallback: async () => getPeriodsFromCache(),
+                                saveToCache: async (data: Period[]) => {
+                                  await addPeriodsToDatabase(data);
+                                },
+                                }
     );
   }
 
@@ -330,15 +331,15 @@ export class AccountManager {
     return await this.fetchData(
       Capabilities.CANTEEN_MENU,
       async client =>
-        client.getWeeklyCanteenMenu
-          ? await client.getWeeklyCanteenMenu(startDate)
-          : [],
+      client.getWeeklyCanteenMenu
+      ? await client.getWeeklyCanteenMenu(startDate)
+      : [],
       {
         multiple: true,
         fallback: async () => getCanteenMenuFromCache(startDate),
-        saveToCache: async (data: CanteenMenu[]) => {
-          await addCanteenMenuToDatabase(data);
-        },
+                                saveToCache: async (data: CanteenMenu[]) => {
+                                  await addCanteenMenuToDatabase(data);
+                                },
       }
     );
   }
@@ -347,13 +348,13 @@ export class AccountManager {
     return await this.fetchData(
       Capabilities.CHAT_READ,
       async client => (client.getChats ? await client.getChats() : []),
-      {
-        multiple: true,
-        fallback: async () => getChatsFromCache(),
-        saveToCache: async (data: Chat[]) => {
-          await addChatsToDatabase(data);
-        },
-      }
+                                {
+                                  multiple: true,
+                                  fallback: async () => getChatsFromCache(),
+                                saveToCache: async (data: Chat[]) => {
+                                  await addChatsToDatabase(data);
+                                },
+                                }
     );
   }
 
@@ -361,15 +362,15 @@ export class AccountManager {
     return await this.fetchData(
       Capabilities.CHAT_READ,
       async client =>
-        client.getChatRecipients ? await client.getChatRecipients(chat) : [],
-      {
-        multiple: true,
-        clientId: chat.createdByAccount,
-        fallback: async () => getRecipientsFromCache(chat),
-        saveToCache: async (data: Recipient[]) => {
-          await addRecipientsToDatabase(chat, data);
-        },
-      }
+      client.getChatRecipients ? await client.getChatRecipients(chat) : [],
+                                {
+                                  multiple: true,
+                                  clientId: chat.createdByAccount,
+                                  fallback: async () => getRecipientsFromCache(chat),
+                                saveToCache: async (data: Recipient[]) => {
+                                  await addRecipientsToDatabase(chat, data);
+                                },
+                                }
     );
   }
 
@@ -377,15 +378,15 @@ export class AccountManager {
     return await this.fetchData(
       Capabilities.CHAT_READ,
       async client =>
-        client.getChatMessages ? await client.getChatMessages(chat) : [],
-      {
-        multiple: true,
-        clientId: chat.createdByAccount,
-        fallback: async () => getMessagesFromCache(chat),
-        saveToCache: async (data: Message[]) => {
-          await addMessagesToDatabase(chat, data);
-        },
-      }
+      client.getChatMessages ? await client.getChatMessages(chat) : [],
+                                {
+                                  multiple: true,
+                                  clientId: chat.createdByAccount,
+                                  fallback: async () => getMessagesFromCache(chat),
+                                saveToCache: async (data: Message[]) => {
+                                  await addMessagesToDatabase(chat, data);
+                                },
+                                }
     );
   }
 
@@ -393,9 +394,9 @@ export class AccountManager {
     return await this.fetchData(
       Capabilities.CHAT_READ,
       async client =>
-        client.getRecipientsAvailableForNewChat
-          ? await client.getRecipientsAvailableForNewChat()
-          : [],
+      client.getRecipientsAvailableForNewChat
+      ? await client.getRecipientsAvailableForNewChat()
+      : [],
       { multiple: true }
     );
   }
@@ -404,15 +405,15 @@ export class AccountManager {
     return await this.fetchData(
       Capabilities.TIMETABLE,
       async client =>
-        client.getWeeklyTimetable
-          ? await client.getWeeklyTimetable(weekNumber, date)
-          : [],
+      client.getWeeklyTimetable
+      ? await client.getWeeklyTimetable(weekNumber, date)
+      : [],
       {
         multiple: true,
         fallback: async () => getCoursesFromCache([weekNumber], date.getFullYear()),
-        saveToCache: async (data: CourseDay[]) => {
-          addCourseDayToDatabase(data);
-        },
+                                saveToCache: async (data: CourseDay[]) => {
+                                  addCourseDayToDatabase(data);
+                                },
       }
     );
   }
@@ -421,9 +422,9 @@ export class AccountManager {
     return await this.fetchData(
       Capabilities.TIMETABLE,
       async client =>
-        client.getCourseResources
-          ? await client.getCourseResources(course)
-          : [],
+      client.getCourseResources
+      ? await client.getCourseResources(course)
+      : [],
       { multiple: true, clientId: course.createdByAccount }
     );
   }
@@ -444,9 +445,9 @@ export class AccountManager {
     return await this.fetchData(
       Capabilities.NEWS,
       async client =>
-        client.setNewsAsAcknowledged
-          ? await client.setNewsAsAcknowledged(news)
-          : news,
+      client.setNewsAsAcknowledged
+      ? await client.setNewsAsAcknowledged(news)
+      : news,
       { multiple: false, clientId: news.createdByAccount }
     );
   }
@@ -458,9 +459,9 @@ export class AccountManager {
     return await this.fetchData(
       Capabilities.HOMEWORK,
       async client =>
-        client.setHomeworkCompletion
-          ? await client.setHomeworkCompletion(homework, state)
-          : homework,
+      client.setHomeworkCompletion
+      ? await client.setHomeworkCompletion(homework, state)
+      : homework,
       { multiple: false, clientId: homework.createdByAccount }
     );
   }
@@ -489,15 +490,15 @@ export class AccountManager {
     return await this.fetchData(
       Capabilities.CANTEEN_BALANCE,
       async client =>
-        client.getCanteenBalances ? await client.getCanteenBalances() : [],
-      {
-        multiple: true,
-        // The cache holds every account's cards: keep this account's only.
-        fallback: async () => (await getBalancesFromCache()).filter(balance => this.account.services.some(service => service.id === balance.createdByAccount)),
-        saveToCache: async (data: Balance[]) => {
-          await addBalancesToDatabase(data);
-        },
-      }
+      client.getCanteenBalances ? await client.getCanteenBalances() : [],
+                                {
+                                  multiple: true,
+                                  // The cache holds every account's cards: keep this account's only.
+                                  fallback: async () => (await getBalancesFromCache()).filter(balance => this.account.services.some(service => service.id === balance.createdByAccount)),
+                                saveToCache: async (data: Balance[]) => {
+                                  await addBalancesToDatabase(data);
+                                },
+                                }
     );
   }
 
@@ -507,16 +508,16 @@ export class AccountManager {
     return await this.fetchData(
       Capabilities.CANTEEN_HISTORY,
       async client =>
-        client.getCanteenTransactionsHistory
-          ? await client.getCanteenTransactionsHistory()
-          : [],
+      client.getCanteenTransactionsHistory
+      ? await client.getCanteenTransactionsHistory()
+      : [],
       {
         multiple: true,
         clientId,
         fallback: async () => getCanteenTransactionsFromCache(),
-        saveToCache: async (data: CanteenHistoryItem[]) => {
-          await addCanteenTransactionToDatabase(data);
-        },
+                                saveToCache: async (data: CanteenHistoryItem[]) => {
+                                  await addCanteenTransactionToDatabase(data);
+                                },
       }
     );
   }
@@ -525,13 +526,13 @@ export class AccountManager {
     return await this.fetchData(
       Capabilities.CANTEEN_QRCODE,
       async client =>
-        client.getCanteenQRCodes
-          ? await client.getCanteenQRCodes()
-          : error("getCanteenQRCodes not found"),
-      {
-        multiple: false,
-        clientId,
-      }
+      client.getCanteenQRCodes
+      ? await client.getCanteenQRCodes()
+      : error("getCanteenQRCodes not found"),
+                                {
+                                  multiple: false,
+                                  clientId,
+                                }
     );
   }
 
@@ -542,9 +543,9 @@ export class AccountManager {
     return await this.fetchData(
       Capabilities.CANTEEN_BOOKINGS,
       async client =>
-        client.getCanteenBookingWeek
-          ? await client.getCanteenBookingWeek(weekNumber)
-          : [],
+      client.getCanteenBookingWeek
+      ? await client.getCanteenBookingWeek(weekNumber)
+      : [],
       {
         multiple: true,
         clientId,
@@ -556,9 +557,9 @@ export class AccountManager {
     return await this.fetchData(
       Capabilities.CANTEEN_BOOKINGS,
       async client =>
-        client.setMealAsBooked
-          ? await client.setMealAsBooked(meal, booked)
-          : meal,
+      client.setMealAsBooked
+      ? await client.setMealAsBooked(meal, booked)
+      : meal,
       { multiple: false, clientId: meal.createdByAccount }
     );
   }
@@ -571,7 +572,7 @@ export class AccountManager {
 
   getAvailableClients(capability: Capabilities): SchoolServicePlugin[] {
     return Object.values(this.clients).filter(client =>
-      client.capabilities.includes(capability)
+    client.capabilities.includes(capability)
     );
   }
 
@@ -583,19 +584,19 @@ export class AccountManager {
   private async fetchData<T>(
     capability: Capabilities,
     callback: (client: SchoolServicePlugin) => Promise<T[]>,
-    options?: FetchOptions<T[]> & { multiple: true }
+                             options?: FetchOptions<T[]> & { multiple: true }
   ): Promise<T[]>;
 
   private async fetchData<T>(
     capability: Capabilities,
     callback: (client: SchoolServicePlugin) => Promise<T>,
-    options?: FetchOptions<T> & { multiple?: false }
+                             options?: FetchOptions<T> & { multiple?: false }
   ): Promise<T>;
 
   private async fetchData<T>(
     capability: Capabilities,
     callback: (client: SchoolServicePlugin) => Promise<T | T[]>,
-    options?: FetchOptions<T | T[]> & { multiple?: boolean }
+                             options?: FetchOptions<T | T[]> & { multiple?: boolean }
   ): Promise<T | T[]> {
     const callFallback = async (): Promise<T | T[]> => {
       const fallbackResult = await options!.fallback!();
@@ -612,7 +613,7 @@ export class AccountManager {
     const noteFailure = (client: SchoolServicePlugin, reason: unknown) => {
       warn(
         `[${client.displayName}] capability ${capability}: ${String(reason)}`,
-        "fetchData"
+           "fetchData"
       );
       failures.push({
         service: client.service,
@@ -634,11 +635,18 @@ export class AccountManager {
           throw new Error(`Client ${options.clientId} is not available yet`);
         }
         if (!client.capabilities.includes(capability)) {
+          if (options.fallback) {
+            warn(
+              `Client ${options.clientId} does not support capability ${capability}; using cached data.`,
+              "fetchData"
+            );
+            return await callFallback();
+          }
           throw error(
             "Capability " +
-              capability +
-              " not supported by client " +
-              options.clientId
+            capability +
+            " not supported by client " +
+            options.clientId
           );
         }
         if (client.requiresInternet !== false && !(await this.hasInternet())) {
@@ -692,7 +700,7 @@ export class AccountManager {
         });
 
         const combinedResult = settled.flatMap(result =>
-          result.status === "fulfilled" ? result.value : []
+        result.status === "fulfilled" ? result.value : []
         );
 
         if (options?.saveToCache && failures.length === 0) {
@@ -781,8 +789,8 @@ export class AccountManager {
 
     error(
       "We're not able to find a plugin for service: " +
-        service.serviceId +
-        ". Please review your implementation",
+      service.serviceId +
+      ". Please review your implementation",
       "AccountManager.getServicePluginForAccount"
     );
   }
@@ -813,8 +821,7 @@ const notifyManagerListeners = (manager: AccountManager) => {
 const managerInFlight = new Map<string, Promise<AccountManager>>();
 
 export const initializeAccountManager = async (
-  accountId?: string,
-  options: { force?: boolean } = {}
+  accountId?: string
 ): Promise<AccountManager> => {
   if (!accountId) {
     const lastUsedAccount = useAccountStore.getState().lastUsedAccount;
@@ -827,28 +834,20 @@ export const initializeAccountManager = async (
 
   const pending = managerInFlight.get(accountId);
   if (pending) {
-    if (!options.force) {
-      debug("An initialization is already running for " + accountId + ", joining it.");
-      return pending;
-    }
-    // Joining would skip the retry the user asked for: wait, then run again.
-    await pending.catch(() => undefined);
+    debug("An initialization is already running for " + accountId + ", joining it.");
+    return pending;
   }
 
   const targetId = accountId;
 
   const task = (async () => {
     const account = useAccountStore
-      .getState()
-      .accounts.find(acc => acc.id === targetId);
+    .getState()
+    .accounts.find(acc => acc.id === targetId);
 
     if (!account) {
       throw error("Account not found for ID: " + targetId);
     }
-
-    pruneAuthStates(
-      useAccountStore.getState().accounts.flatMap(acc => acc.services.map(service => service.id))
-    );
 
     let manager = globalManager;
     if (manager && manager.account.id === targetId) {
@@ -862,7 +861,7 @@ export const initializeAccountManager = async (
       notifyManagerListeners(manager);
     }
 
-    await manager.refreshAllAccounts(options);
+    await manager.refreshAllAccounts();
     // A newer initialization for another account may have taken over while this
     // one was refreshing; publishing now would hand screens the stale account.
     if (globalManager === manager) {

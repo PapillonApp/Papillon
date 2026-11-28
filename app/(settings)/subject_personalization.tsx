@@ -15,6 +15,8 @@ import {
 import Stack from "@/ui/components/Stack";
 import List from "@/ui/new/List";
 import Typography from "@/ui/new/Typography";
+import { Colors } from "@/utils/subjects/colors";
+import { getSubjectFormat } from "@/utils/subjects/utils";
 
 export default function SubjectPersonalization() {
   const { colors } = useTheme();
@@ -25,11 +27,18 @@ export default function SubjectPersonalization() {
 
   const account = accounts.find(a => a.id === lastUsedAccount);
   const subjects = Object.entries(account?.customisation?.subjects ?? {})
-    .map(([key, value]) => ({
-      id: key,
-      ...value,
-    }))
-    .filter(item => item.name && item.emoji && item.color);
+    .flatMap(([key, value], index) => {
+      const name = typeof value?.name === "string" ? value.name.trim() : "";
+      if (!key.trim() || !name) return [];
+
+      const format = getSubjectFormat(key);
+      return [{
+        id: key,
+        name,
+        emoji: value.emoji || format?.emoji || "🤓",
+        color: value.color || Colors[index % Colors.length],
+      }];
+    });
 
   const resetAllSubjects = () => {
     Alert.alert(

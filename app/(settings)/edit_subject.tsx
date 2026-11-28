@@ -4,278 +4,63 @@ import { Papicons } from "@getpapillon/papicons";
 import { useTheme } from "expo-router/react-navigation";
 import Typography from "@/ui/components/Typography";
 import { CompactGrade } from "@/ui/components/CompactGrade";
-import {
-  Dimensions,
-  ScrollView,
-  View,
-  Platform,
-  Modal,
-} from "react-native";
-import OnboardingInput from "@/components/onboarding/OnboardingInput";
+import { Dimensions, Modal, Platform, ScrollView, TextInput, View } from "react-native";
 import { Colors } from "@/utils/subjects/colors";
-import { memo, ReactNode, useCallback, useMemo, useRef, useState } from "react";
+import { useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useAccountStore } from "@/stores/account";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import TabHeaderTitle from "@/ui/components/TabHeaderTitle";
-import ChipButton from "@/ui/components/ChipButton";
-import TabHeader from "@/ui/components/TabHeader";
 import { useTranslation } from "react-i18next";
 import Button from "@/ui/new/Button";
-import { UnicodeEmojis } from "@/constants/UnicodeEmojis";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
-import { LinearGradient } from "expo-linear-gradient";
-import { PapillonZoomIn, PapillonZoomOut } from "@/ui/utils/Transition";
-import { ListTouchable } from "@/ui/new/List";
-import { LegendList, LegendListRef } from "@legendapp/list";
-import { FlashList } from "@shopify/flash-list";
 import { trackAdvancedEvent } from "@/utils/logger/analytics";
-import { useSafeHorizontalPadding } from "@/ui/hooks/useSafeHorizontalPadding";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import SafeHorizontalView from "@/ui/components/SafeHorizontalView";
-
-const EmojiItem = memo(({ item, onPress, isSelected }: {item: string, onPress: (emoji: string) => void, isSelected: boolean}) => {
-  const theme = useTheme();
-  return (
-    <ListTouchable
-      onPress={() => onPress(item)}
-      style={{
-        flex: 1,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-    <View
-      style={[
-        {
-          height: 56,
-          width: 56,
-          alignItems: "center",
-          justifyContent: "center",
-          borderRadius: 10,
-          marginVertical: 5,
-          marginHorizontal: "auto"
-        },
-        isSelected && {
-          backgroundColor: Platform.OS === "ios" ? theme.colors.primary + "20" : theme.colors.primary + "30",
-          borderWidth: Platform.OS === "ios" ? 2 : 0,
-          borderColor: theme.colors.primary,
-        }
-      ]}
-    >
-      <Typography
-        style={{
-          fontSize: 35,
-          lineHeight: 35 * 1.28,
-        }}
-      >
-        {item}
-      </Typography>
-    </View>
-    </ListTouchable>
-  );
-});
-
-function EmojiPicker({
-  onCancel,
-  onSelect,
-}: {
-  onCancel: () => void;
-  onSelect: (emoji: string) => void;
-}): ReactNode {
-  const theme = useTheme();
-  const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
-
-  const flatListRef = useRef<LegendListRef | null>(null);
-  const scale = useSharedValue(1);
-
-  const emojis = useMemo(() => {
-    return Object.keys(UnicodeEmojis)
-      .map(key => {
-        const value = UnicodeEmojis[key];
-        const uniqueCodes = [...new Set(value.emojis)];
-
-        return uniqueCodes.length > 0
-          ? {
-              title: value.icon,
-              data: uniqueCodes,
-            }
-          : null;
-      })
-      .filter(v => v !== null);
-  }, []);
-
-  const flatEmojis = useMemo(() => {
-    return emojis.flatMap(section =>
-      section.data.map(item => String.fromCodePoint(item))
-    );
-  }, [emojis]);
-
-  const handleSelect = useCallback(item => {
-    setSelectedEmoji(item);
-  }, []);
-
-  const [headerHeight, setHeaderHeight] = useState(0);
-  const [selectedEmoji, setSelectedEmoji] = useState<string>("😀");
-
-  const emojiContainerStyle = {
-    height: 180,
-    alignItems: "center",
-    justifyContent: "center",
-  };
-
-  const [selectedTab, setSelectedTab] = useState(emojis[0].title);
-
-  const selectTab = (tab) => {
-    setSelectedTab(tab);
-    const section = emojis.find(s => s.title === tab);
-    if (section) {
-      const index = emojis
-        .slice(0, emojis.indexOf(section))
-        .reduce((acc, curr) => acc + curr.data.length, 0);
-      flatListRef.current?.scrollToOffset({ offset: index * 56, animated: false });
-    }
-  }
-
-  return (
-    <View
-      style={{
-        flex: 1,
-        paddingTop: headerHeight,
-        paddingBottom: insets.bottom,
-        backgroundColor: theme.colors.background,
-      }}
-    >
-      <TabHeader
-        modal={Platform.OS === "ios"}
-        onHeightChanged={setHeaderHeight}
-        title={
-          <TabHeaderTitle
-            chevron={false}
-            leading={t("Settings_Personalization_Emoji_Picker_Title")}
-          />
-        }
-        trailing={<ChipButton single icon="cross" onPress={onCancel} />}
-      />
-      <Animated.View
-        style={[emojiContainerStyle]}
-        key={selectedEmoji + "_preview"}
-        entering={PapillonZoomIn}
-        exiting={PapillonZoomOut}
-      >
-        <Typography
-          style={{
-            fontSize: 100,
-            lineHeight: 100 * 1.28,
-          }}
-        >
-          {selectedEmoji}
-        </Typography>
-      </Animated.View>
-      <View
-        style={{
-          height: 50,
-          maxHeight: 50,
-          minHeight: 50,
-          borderBottomWidth: 0.5,
-          borderColor: theme.colors.border,
-          paddingHorizontal: 10,
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        {emojis.map((value, index) => (
-          <ListTouchable
-            key={index}
-            onPress={() => selectTab(value.title)}
-            >
-          <View
-            style={[
-              {
-                padding: 5,
-                height: 50,
-                width: 40,
-                alignItems: "center",
-                justifyContent: "center",
-                borderBottomWidth: 3,
-                borderColor: "transparent",
-              },
-              selectedTab === value.title && {
-                borderBottomColor: theme.colors.primary,
-
-              },
-            ]}
-            key={index}
-            onPress={() => {
-              selectTab(value.title);
-            }}
-          >
-            <Papicons
-              name={value.title}
-              size={24}
-              color={selectedTab === value.title ? theme.colors.primary : theme.colors.text + "7F"}
-            />
-          </View>
-          </ListTouchable>
-        ))}
-      </View>
-      <FlashList
-        ref={flatListRef}
-        data={flatEmojis}
-        numColumns={6}
-        drawDistance={900}
-        recycleItems
-        estimatedItemSize={66}
-        keyExtractor={(item, index) => item + index}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          padding: 5,
-          paddingBottom: 80,
-        }}
-        renderItem={({ item }) => (
-          <EmojiItem item={item} onPress={handleSelect} isSelected={item === selectedEmoji} />
-        )}
-      />
-      <View
-        style={{
-          padding: 16,
-          position: "absolute",
-          bottom: insets.bottom,
-          left: 0,
-          right: 0,
-        }}
-      >
-        <LinearGradient
-          colors={[theme.colors.background + "00", theme.colors.background]}
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-          }}
-        />
-        <Button
-          label={t("Settings_Personalization_Emoji_Picker_SetEmoji")}
-          onPress={() => onSelect(selectedEmoji)}
-        />
-      </View>
-    </View>
-  );
-}
+import ColorPicker, { Panel1, HueSlider, Preview } from "reanimated-color-picker";
+import { EmojiSheetModule } from "expo-native-sheet-emojis";
+import { warn } from "@/utils/logger/logger";
 
 export default function EditSubject() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
   const params = useLocalSearchParams();
+  const { t, i18n } = useTranslation();
 
-  const [selectedName, setSelectedName] = useState<string>(String(params.name));
-  const [selectedColor, setSelectedColor] = useState<string>(Colors.find(c => c === String(params.color)) || Colors[0]);
-  const [selectedEmoji, setSelectedEmoji] = useState<string>(String(params.emoji));
-  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const subjectId = typeof params.id === "string" ? params.id.trim() : "";
+  const [selectedName, setSelectedName] = useState<string>(String(params.name ?? ""));
+  const [selectedColor, setSelectedColor] = useState<string>(
+    Colors.find(color => color === String(params.color)) || Colors[0]
+  );
+  const [selectedEmoji, setSelectedEmoji] = useState<string>(String(params.emoji ?? "😀"));
+  const [showColorPicker, setShowColorPicker] = useState(false);
+  const [customColorDraft, setCustomColorDraft] = useState(selectedColor);
+  const canSave = Boolean(subjectId && selectedName.trim());
+
+  const openEmojiPicker = async () => {
+    try {
+      const result = await EmojiSheetModule.present({
+        theme: {
+          backgroundColor: colors.background,
+          searchBarBackgroundColor: colors.overground,
+          textColor: colors.text,
+          textSecondaryColor: colors.text + "7F",
+          accentColor: colors.primary,
+          dividerColor: colors.border,
+        },
+        layoutDirection: i18n.dir() as "ltr" | "rtl",
+        categoryBarPosition: "top",
+        columns: 6,
+        translations: {
+          searchPlaceholder: t("Settings_Subjects_Emoji_Search"),
+          noResultsText: t("Settings_Subjects_Emoji_NoResults"),
+        },
+      });
+
+      if (!result.cancelled) setSelectedEmoji(result.emoji);
+    } catch (error) {
+      warn(String(error), "EditSubject.openEmojiPicker");
+    }
+  };
 
   const AvailableEmojis = [
     "📖",
@@ -318,20 +103,24 @@ export default function EditSubject() {
           <AnimatedPressable
             style={{
               padding: 10,
-              backgroundColor: colors.primary,
+              backgroundColor: canSave ? colors.primary : colors.text + "30",
               borderRadius: 100,
             }}
+            disabled={!canSave}
             onPress={() => {
-              const store = useAccountStore.getState();
-              const originalName = String(params.name);
-              const originalColor = String(params.color);
-              const originalEmoji = String(params.emoji);
+              if (!canSave) return;
 
-              store.setSubjectName(String(params.id), selectedName);
-              store.setSubjectEmoji(String(params.id), selectedEmoji);
-              store.setSubjectColor(String(params.id), selectedColor);
+              const store = useAccountStore.getState();
+              const originalName = String(params.name ?? "");
+              const originalColor = String(params.color ?? "");
+              const originalEmoji = String(params.emoji ?? "");
+
+              const updatedName = selectedName.trim();
+              store.setSubjectName(subjectId, updatedName);
+              store.setSubjectEmoji(subjectId, selectedEmoji);
+              store.setSubjectColor(subjectId, selectedColor);
               trackAdvancedEvent("subject_info_changed", {
-                name_changed: selectedName !== originalName,
+                name_changed: updatedName !== originalName,
                 emoji_changed: selectedEmoji !== originalEmoji,
                 color_changed: selectedColor !== originalColor,
               });
@@ -368,15 +157,35 @@ export default function EditSubject() {
           </Stack>
         </SafeHorizontalView>
         <SafeHorizontalView base={16}>
-          <Stack>
-            <OnboardingInput
-              placeholder={"Nom de la matière"}
-              text={selectedName}
-              setText={setSelectedName}
-              icon={"Font"}
-              inputProps={{}}
+          <View
+            style={{
+              minHeight: 54,
+              justifyContent: "center",
+              borderRadius: 18,
+              borderWidth: 1,
+              borderColor: colors.border,
+              backgroundColor: colors.text + "08",
+              paddingHorizontal: 16,
+            }}
+          >
+            <TextInput
+              accessibilityLabel="Nom de la matière"
+              placeholder="Nom de la matière"
+              placeholderTextColor={colors.text + "7F"}
+              value={selectedName}
+              onChangeText={setSelectedName}
+              autoCapitalize="words"
+              autoCorrect={false}
+              maxLength={32}
+              returnKeyType="done"
+              style={{
+                minHeight: 52,
+                color: colors.text,
+                fontSize: 17,
+                fontWeight: "600",
+              }}
             />
-          </Stack>
+          </View>
         </SafeHorizontalView>
         <SafeHorizontalView base={16}>
           <Stack
@@ -423,6 +232,26 @@ export default function EditSubject() {
                 )}
               </AnimatedPressable>
             ))}
+            <AnimatedPressable
+              accessibilityRole="button"
+              accessibilityLabel="Choisir une couleur personnalisée"
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 100,
+                backgroundColor: colors.background,
+                borderWidth: 1.5,
+                borderColor: colors.border,
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+              onPress={() => {
+                setCustomColorDraft(selectedColor);
+                setShowColorPicker(true);
+              }}
+            >
+              <Typography style={{ fontSize: 25, lineHeight: 30 }}>+</Typography>
+            </AnimatedPressable>
           </SafeHorizontalView>
         </ScrollView>
         <SafeHorizontalView base={16}>
@@ -484,7 +313,7 @@ export default function EditSubject() {
                 }}
                 onPress={() => {
                   if (emoji === "custom") {
-                    setShowEmojiPicker(true);
+                    void openEmojiPicker();
                   } else {
                     setSelectedEmoji(emoji);
                   }
@@ -510,17 +339,45 @@ export default function EditSubject() {
       <Modal
         presentationStyle={"formSheet"}
         animationType={"slide"}
-        visible={showEmojiPicker}
-        onRequestClose={() => setShowEmojiPicker(false)}
+        visible={showColorPicker}
+        onRequestClose={() => setShowColorPicker(false)}
       >
         <GestureHandlerRootView style={{ flex: 1 }}>
-        <EmojiPicker
-          onCancel={() => setShowEmojiPicker(false)}
-          onSelect={emoji => {
-            setSelectedEmoji(emoji);
-            setShowEmojiPicker(false);
-          }}
-        />
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: colors.background,
+              paddingHorizontal: 20,
+              paddingTop: insets.top + 24,
+              paddingBottom: insets.bottom + 24,
+              justifyContent: "center",
+              gap: 22,
+            }}
+          >
+            <Typography variant={"title"}>Choisir une couleur</Typography>
+            <ColorPicker
+              value={customColorDraft}
+              onChangeJS={({ hex }) => setCustomColorDraft(hex)}
+              style={{ width: "100%", gap: 18 }}
+            >
+              <Preview style={{ height: 48, borderRadius: 12 }} />
+              <Panel1 style={{ height: 220, borderRadius: 12 }} />
+              <HueSlider />
+            </ColorPicker>
+            <Button
+              label="Utiliser cette couleur"
+              onPress={() => {
+                setSelectedColor(customColorDraft);
+                setShowColorPicker(false);
+              }}
+            />
+            <AnimatedPressable
+              style={{ alignSelf: "center", padding: 12 }}
+              onPress={() => setShowColorPicker(false)}
+            >
+              <Typography color="secondary">Annuler</Typography>
+            </AnimatedPressable>
+          </View>
         </GestureHandlerRootView>
       </Modal>
     </View>
