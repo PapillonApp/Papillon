@@ -77,8 +77,6 @@ const GradesView = () => {
   const { subjects, history, averages, isAverageServiceProvided, refresh: refreshGrades, loading: loadingGrades, error: gradesError, failures: gradesFailures } = useGradesData(currentPeriod);
 
   const loading = loadingPeriods || loadingGrades;
-  // Only the failures of the service that owns the shown period concern this page: a secondary
-  // service failing next to it (Skolengo next to PRONOTE, #848) must not raise an error
   const periodServiceId = useAccountStore(state =>
     state.accounts
       .find(account => account.id === state.lastUsedAccount)
