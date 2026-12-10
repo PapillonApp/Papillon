@@ -6,6 +6,7 @@ import type { SFSymbol } from 'sf-symbols-typescript';
 import { FlatList, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import i18n from '@/utils/i18n';
 import { useLoadErrorAlert } from '@/hooks/useLoadErrorAlert';
+import { useAccountStore } from '@/stores/account';
 import { useSettingsStore } from '@/stores/settings';
 import { allowAllAuthRetries } from '@/services/auth/coordinator';
 import { getGradeDisplayScale, formatScoreForDisplay, formatGradeScoreForDisplay } from '@/utils/grades/scale';
@@ -76,11 +77,19 @@ const GradesView = () => {
   const { subjects, history, averages, isAverageServiceProvided, refresh: refreshGrades, loading: loadingGrades, error: gradesError, failures: gradesFailures } = useGradesData(currentPeriod);
 
   const loading = loadingPeriods || loadingGrades;
+  // Only the failures of the service that owns the shown period concern this page: a secondary
+  // service failing next to it (Skolengo next to PRONOTE, #848) must not raise an error
+  const periodServiceId = useAccountStore(state =>
+    state.accounts
+      .find(account => account.id === state.lastUsedAccount)
+      ?.services.find(service => service.id === currentPeriod?.createdByAccount)
+      ?.serviceId
+  );
   const relevantFailures = (gradesFailures.length > 0 ? gradesFailures : periodsFailures).filter(f =>
-    !currentPeriod || !f.service || f.service.id === currentPeriod.createdByAccount
+    periodServiceId === undefined || f.service === periodServiceId
   );
   const failure = relevantFailures[0];
-  const hasError = Boolean(gradesError || periodsError || (failure && periods.length === 0));
+  const hasError = Boolean(gradesError || periodsError || failure);
 
   useLoadErrorAlert({
     subject: "tes notes",
