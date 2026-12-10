@@ -43,8 +43,6 @@ const PersonalizationSettings = () => {
     0
   );
 
-  const defaultColorData = AppColors.find(color => color.colorEnum === settingsStore.colorSelected) || AppColors[0];
-  const [, setSelectedColor] = React.useState<string>(defaultColorData.mainColor);
   const selectedTheme = settingsStore.theme ?? "auto";
 
   const height = useHeaderHeight();
@@ -86,7 +84,6 @@ const PersonalizationSettings = () => {
             <List.View>
               <AppColorsSelector
                 onChangeColor={(color: string) => {
-                  setSelectedColor(color);
                   setTimeout(() => {
                     const colorData = AppColors.find(appColor => appColor.mainColor === color);
                     if (colorData) {
