@@ -279,7 +279,7 @@ const WallpaperModal = () => {
   return (
     <>
       <ExpoStack.Title asChild>
-        <View style={{ width: Math.min(Dimensions.get("window").width - (Platform.OS === "android" ? (tab === "gradient" ? 240 : 200) : (tab === "gradient" ? 180 : 140)), 280) }}>
+        <View style={{ width: Math.min(Dimensions.get("window").width - (Platform.OS === "android" ? 200 : 140), 280) }}>
           <NativeSegmentedControl
             options={[t("Modal_Wallpaper_Tab_Gradient"), t("Modal_Wallpaper_Tab_Images")]}
             selectedIndex={tab === "gradient" ? 0 : 1}
@@ -369,99 +369,99 @@ const WallpaperModal = () => {
           </ExpoStack.Toolbar>
           <ExpoStack.Toolbar placement="right" asChild>
             <View style={{ flexDirection: "row" }}>
-              {tab === "gradient" && (
-                <>
-                  <AndroidHeaderButton icon={<Dices size={24} color={colors.text} />} onPress={randomizeGradient} />
-                  <AndroidHeaderButton
-                    icon={<RefreshCw size={24} color={colors.text} />}
-                    accessibilityLabel={t("Modal_Wallpaper_Gradient_Shuffle")}
-                    onPress={shuffleGradient}
-                  />
-                </>
+              {tab === "gradient" ? (
+                <AndroidHeaderButton icon={<Dices size={24} color={colors.text} />} onPress={randomizeGradient} />
+              ) : (
+                <AndroidHeaderButton icon={<ImageIcon size={24} color={hasCustomWallpaper ? colors.primary : colors.text} />} onPress={uploadCustomWallpaper} />
               )}
-              <AndroidHeaderButton icon={<ImageIcon size={24} color={hasCustomWallpaper ? colors.primary : colors.text} />} onPress={uploadCustomWallpaper} />
-              <AndroidHeaderMenu
-                icon={<EllipsisVertical size={24} color={colors.text} />}
-                actions={[
-                  {
-                    id: "background:clear",
-                    title: t("Modal_Wallpaper_Clear"),
-                    imageColor: "#FF0000",
-                    attributes: { "destructive": true, "disabled": !currentWallpaper }
-                  },
-                  {
-                    id: "background:downloads",
-                    title: t("Modal_Wallpaper_Downloads"),
-                    imageColor: colors.text,
-                    displayInline: false,
-                    subactions: [
-                      {
-                        title: t("Modal_Wallpaper_Downloads_Size"),
-                        subtitle: downloadsSize
-                      },
-                      {
-                        id: "downloads:clear",
-                        title: t("Modal_Wallpaper_ClearDownloads"),
-                        imageColor: "#FF0000",
-                        attributes: { "destructive": true, "disabled": !wallpaperDirectory.exists }
-                      }
-                    ]
-                  },
-                ]}
-                onPressAction={({ nativeEvent }) => {
-                  if (nativeEvent.event === "downloads:clear") {
-                    clearDownloads();
-                  }
-                  if (nativeEvent.event === "background:clear") {
-                    clearWallpaper();
-                  }
-                }}
-              />
+              {tab === "gradient" ? (
+                <AndroidHeaderButton
+                  icon={<RefreshCw size={24} color={colors.text} />}
+                  accessibilityLabel={t("Modal_Wallpaper_Gradient_Shuffle")}
+                  onPress={shuffleGradient}
+                />
+              ) : (
+                <AndroidHeaderMenu
+                  icon={<EllipsisVertical size={24} color={colors.text} />}
+                  actions={[
+                    {
+                      id: "background:clear",
+                      title: t("Modal_Wallpaper_Clear"),
+                      imageColor: "#FF0000",
+                      attributes: { "destructive": true, "disabled": !currentWallpaper }
+                    },
+                    {
+                      id: "background:downloads",
+                      title: t("Modal_Wallpaper_Downloads"),
+                      imageColor: colors.text,
+                      displayInline: false,
+                      subactions: [
+                        {
+                          title: t("Modal_Wallpaper_Downloads_Size"),
+                          subtitle: downloadsSize
+                        },
+                        {
+                          id: "downloads:clear",
+                          title: t("Modal_Wallpaper_ClearDownloads"),
+                          imageColor: "#FF0000",
+                          attributes: { "destructive": true, "disabled": !wallpaperDirectory.exists }
+                        }
+                      ]
+                    },
+                  ]}
+                  onPressAction={({ nativeEvent }) => {
+                    if (nativeEvent.event === "downloads:clear") clearDownloads();
+                    if (nativeEvent.event === "background:clear") clearWallpaper();
+                  }}
+                />
+              )}
             </View>
           </ExpoStack.Toolbar>
         </>
       ) : (
         <>
           <ExpoStack.Toolbar placement="left">
-            <ExpoStack.Toolbar.Button
-              icon="photo"
-              tintColor={hasCustomWallpaper ? colors.primary : undefined}
-              onPress={uploadCustomWallpaper}
-            />
-            {tab === "gradient" && (
+            {tab === "gradient" ? (
               <ExpoStack.Toolbar.Button icon="dice" onPress={randomizeGradient} />
+            ) : (
+              <ExpoStack.Toolbar.Button
+                icon="photo"
+                tintColor={hasCustomWallpaper ? colors.primary : undefined}
+                onPress={uploadCustomWallpaper}
+              />
             )}
           </ExpoStack.Toolbar>
           <ExpoStack.Toolbar placement="right">
-            {tab === "gradient" && (
+            {tab === "gradient" ? (
               <ExpoStack.Toolbar.Button icon="arrow.triangle.2.circlepath" onPress={shuffleGradient}>
                 {t("Modal_Wallpaper_Gradient_Shuffle")}
               </ExpoStack.Toolbar.Button>
-            )}
-            <ExpoStack.Toolbar.Menu>
-              <ExpoStack.Toolbar.Icon sf="ellipsis" />
-              <ExpoStack.Toolbar.MenuAction
-                icon="trash.fill"
-                destructive
-                disabled={!currentWallpaper}
-                onPress={clearWallpaper}
-              >
-                {t("Modal_Wallpaper_Clear")}
-              </ExpoStack.Toolbar.MenuAction>
-              <ExpoStack.Toolbar.Menu title={t("Modal_Wallpaper_Downloads")} icon="square.and.arrow.down">
-                <ExpoStack.Toolbar.MenuAction disabled subtitle={downloadsSize}>
-                  {t("Modal_Wallpaper_Downloads_Size")}
-                </ExpoStack.Toolbar.MenuAction>
+            ) : (
+              <ExpoStack.Toolbar.Menu>
+                <ExpoStack.Toolbar.Icon sf="ellipsis" />
                 <ExpoStack.Toolbar.MenuAction
                   icon="trash.fill"
                   destructive
-                  disabled={!wallpaperDirectory.exists}
-                  onPress={clearDownloads}
+                  disabled={!currentWallpaper}
+                  onPress={clearWallpaper}
                 >
-                  {t("Modal_Wallpaper_ClearDownloads")}
+                  {t("Modal_Wallpaper_Clear")}
                 </ExpoStack.Toolbar.MenuAction>
+                <ExpoStack.Toolbar.Menu title={t("Modal_Wallpaper_Downloads")} icon="square.and.arrow.down">
+                  <ExpoStack.Toolbar.MenuAction disabled subtitle={downloadsSize}>
+                    {t("Modal_Wallpaper_Downloads_Size")}
+                  </ExpoStack.Toolbar.MenuAction>
+                  <ExpoStack.Toolbar.MenuAction
+                    icon="trash.fill"
+                    destructive
+                    disabled={!wallpaperDirectory.exists}
+                    onPress={clearDownloads}
+                  >
+                    {t("Modal_Wallpaper_ClearDownloads")}
+                  </ExpoStack.Toolbar.MenuAction>
+                </ExpoStack.Toolbar.Menu>
               </ExpoStack.Toolbar.Menu>
-            </ExpoStack.Toolbar.Menu>
+            )}
           </ExpoStack.Toolbar>
         </>
       )}
