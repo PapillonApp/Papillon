@@ -1,13 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-
-import { useNews } from '@/database/useNews';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { AccountManager, getManager, subscribeManagerUpdate } from '@/services/shared';
 import { Attendance } from '@/services/shared/attendance';
 import { Period } from '@/services/shared/grade';
+import { getCurrentPeriod } from '@/utils/grades/helper/period';
 import { useAccountStore } from '@/stores/account';
 import { Services } from '@/stores/account/types';
-import { getCurrentPeriod } from '@/utils/grades/helper/period';
-import { isSelfModuleEnabledED } from '@/utils/services/helper';
+import { useNews } from '@/database/useNews';
 
 export const useHomeHeaderData = () => {
   const accounts = useAccountStore((state) => state.accounts);
@@ -16,20 +14,15 @@ export const useHomeHeaderData = () => {
 
   const availableCanteenCards = useMemo(
     () =>
-      account?.services.filter(service => {
-        if (service.serviceId === Services.ECOLEDIRECTE) {
-          return (
-            Array.isArray(service.auth?.additionals?.["modules"]) &&
-            isSelfModuleEnabledED(service.auth?.additionals)
-          );
-        }
-        return [
+      account?.services.filter(service =>
+        [
           Services.TURBOSELF,
           Services.ALISE,
           Services.ARD,
+          Services.ECOLEDIRECTE,
           Services.IZLY,
-        ].includes(service.serviceId);
-      }) ?? [],
+        ].includes(service.serviceId)
+      ) ?? [],
     [account]
   );
 

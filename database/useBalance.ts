@@ -44,23 +44,21 @@ export async function addBalancesToDatabase(balances: SharedBalance[]) {
             lunchRemaining: balance.lunchRemaining,
             lunchPrice: balance.lunchPrice,
             label: balance.label
-          });
-        });
-      }, 10000, 'addBalancesToDatabase');
+          })
+        })
+      }, 10000, 'addBalancesToDatabase')
     } else {
-      const balanceToUpdate = existing[0];
       await safeWrite(db, async () => {
-        await balanceToUpdate.update((record: Model) => {
-          const balanceModel = record as Balance;
-          Object.assign(balanceModel, {
+        await existing[0].update((record: Model) => {
+          Object.assign(record as Balance, {
             currency: balance.currency,
             amount: balance.amount,
             lunchRemaining: balance.lunchRemaining,
             lunchPrice: balance.lunchPrice,
-            label: balance.label,
-          });
-        });
-      }, 10000, 'addBalancesToDatabase');
+            label: balance.label
+          })
+        })
+      }, 10000, 'addBalancesToDatabase')
     }
   }
 }

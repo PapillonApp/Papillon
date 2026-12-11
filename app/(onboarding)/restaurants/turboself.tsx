@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useTheme } from "expo-router/react-navigation";
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import LottieView from 'lottie-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +10,7 @@ import Reanimated, {
   withTiming
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { authenticateWithCredentials } from 'turboself-api';
+import { authenticateWithCredentials } from 'turboself-api'
 
 import OnboardingBackButton from "@/components/onboarding/OnboardingBackButton";
 import OnboardingInput from "@/components/onboarding/OnboardingInput";
@@ -22,7 +22,6 @@ import Button from '@/ui/components/Button';
 import Stack from '@/ui/components/Stack';
 import Typography from '@/ui/components/Typography';
 import uuid from '@/utils/uuid/uuid';
-
 import LoginView from "../components/LoginView";
 
 const ANIMATION_DURATION = 100;
@@ -67,42 +66,35 @@ export default function TurboSelfLoginWithCredentials() {
   const loginTurboself = async (submittedUsername: string, submittedPassword: string) => {
     try {
       setIsLoggingIn(true);
-      const authentification = await authenticateWithCredentials(submittedUsername, submittedPassword, true, false);
+      const authentification = await authenticateWithCredentials(submittedUsername, submittedPassword, true, false)
       const siblings = await authentification.getSiblings();
       if (siblings.length === 0) {
-        const accountId = uuid();
-        const store = useAccountStore.getState();
-        const additionals: Record<string, string | number> = {
-          username: submittedUsername,
-          password: submittedPassword,
-          hoteId: authentification.host?.id ?? "N/A",
-        };
-        if (authentification.host?.cardNumber) {
-          additionals.cardNumber = authentification.host.cardNumber;
-        }
+        const accountId = uuid()
+        const store = useAccountStore.getState()
         const service = {
           id: accountId,
           auth: {
-            additionals,
+            additionals: {
+              username: submittedUsername,
+              password: submittedPassword,
+              "hoteId": authentification.host?.id ?? "N/A"
+            }
           },
           serviceId: Services.TURBOSELF,
           createdAt: (new Date()).toISOString(),
-          updatedAt: (new Date()).toISOString(),
-        };
+          updatedAt: (new Date()).toISOString()
+        }
 
         if (action === "addService") {
-          const currentAccount = store.accounts.find(a => a.id === store.lastUsedAccount);
-          const existingService = currentAccount?.services.find(
-            s => s.serviceId === Services.TURBOSELF
-          );
-
-          if (existingService) {
-            store.updateServiceAuthData(existingService.id, { additionals });
+          const existing = store.accounts
+            .find(account => account.id === store.lastUsedAccount)
+            ?.services.find(item => item.serviceId === Services.TURBOSELF && item.auth.additionals?.hoteId === service.auth.additionals.hoteId)
+          if (existing) {
+            store.updateServiceAuthData(existing.id, service.auth)
           } else {
-            store.addServiceToAccount(store.lastUsedAccount, service);
+            store.addServiceToAccount(store.lastUsedAccount, service)
           }
-          await initializeAccountManager();
-          setIsLoggingIn(false);
+          await initializeAccountManager()
           router.back();
           router.back();
           return router.back();
