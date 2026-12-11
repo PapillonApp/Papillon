@@ -387,9 +387,11 @@ export function parseJsonArray(s: string): unknown[] {
 }
 
 export function getWeekNumberFromDate(date: Date): number {
-  const startOfYear = new Date(date.getFullYear(), 0, 1);
-  const days = Math.floor(
-    (date.getTime() - startOfYear.getTime()) / (1000 * 60 * 60 * 24)
+  const { start } = getDateRangeOfWeek(1, date.getFullYear());
+  const days = Math.round(
+    (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
+      Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) /
+      (1000 * 60 * 60 * 24)
   );
-  return Math.ceil((days + startOfYear.getDay() + 1) / 7);
+  return Math.floor(days / 7) + 1;
 }
