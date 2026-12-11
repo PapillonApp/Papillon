@@ -22,16 +22,20 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import NativeSegmentedControl from "@/ui/native/NativeSegmentedControl"
 import { generateMeshGradient } from "@/utils/generative"
 import { applyGradientWallpaper, setAccountWallpaper, useAccountWallpaper, Gradient, GRADIENT_HEIGHT, GRADIENT_PALETTE, GRADIENT_WIDTH, isGradient, randomGradient, randomSeed } from "@/utils/gradientWallpaper"
-import { error as logError } from "@/utils/logger/logger"
+import { error as logError, warn } from "@/utils/logger/logger"
+import { fetchRadianceWallpapers, RADIANCE_ICON, RADIANCE_LINK } from "@/utils/wallpapers/radiance"
 
 const COLLECTIONS_SOURCE = "https://raw.githubusercontent.com/PapillonApp/datasets/refs/heads/main/wallpapers/index.json";
 
 
 interface Collection {
   name: string;
-  icon?: string;
+  // Remote URL from the datasets index, or a bundled asset
+  icon?: string | number;
   link?: string;
   images: Wallpaper[];
+  // Live source that loads more wallpapers when its row is scrolled to the end
+  source?: "radiance";
 }
 
 const WallpaperModal = () => {
@@ -42,13 +46,43 @@ const WallpaperModal = () => {
   const [collections, setCollections] = useState<Collection[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const radiancePage = useRef(1);
+  const [radianceHasMore, setRadianceHasMore] = useState(false);
+  const [radianceLoading, setRadianceLoading] = useState(false);
 
   const fetchCollections = async (isRefresh = false) => {
     try {
       if (isRefresh) setRefreshing(true);
-      const response = await fetch(COLLECTIONS_SOURCE);
-      const data = await response.json();
-      setCollections(data);
+      const [datasets, radiance] = await Promise.allSettled([
+        fetch(COLLECTIONS_SOURCE).then((response) => response.json() as Promise<Collection[]>),
+        fetchRadianceWallpapers(1),
+      ]);
+      if (datasets.status === "rejected") throw datasets.reason;
+
+      if (radiance.status === "rejected") {
+        warn(`Radiance collections unavailable, using the static set: ${String(radiance.reason)}`);
+        // Radiance leads the list, the static set standing in for the live one
+        setCollections([
+          ...datasets.value.filter((collection) => collection.name === "Radiance").map((collection) => ({ ...collection, icon: RADIANCE_ICON })),
+          ...datasets.value.filter((collection) => collection.name !== "Radiance"),
+        ]);
+        return;
+      }
+
+      // The live Radiance wallpapers replace the static Radiance set of the datasets index
+      radiancePage.current = 1;
+      setRadianceHasMore(radiance.value.hasMore);
+      // Radiance leads the list to put it forward
+      setCollections([
+        {
+          name: "Radiance",
+          icon: RADIANCE_ICON,
+          link: RADIANCE_LINK,
+          images: radiance.value.wallpapers,
+          source: "radiance",
+        },
+        ...datasets.value.filter((collection) => collection.name !== "Radiance"),
+      ]);
     } catch (error) {
       setError(error as string);
     } finally {
@@ -59,6 +93,32 @@ const WallpaperModal = () => {
   useEffect(() => {
     fetchCollections();
   }, []);
+
+  const loadMoreRadiance = async () => {
+    if (radianceLoading || !radianceHasMore) return;
+    setRadianceLoading(true);
+    try {
+      // A page can hold only exclusive collections: keep going until something new shows up
+      let page = radiancePage.current;
+      let next;
+      do {
+        page += 1;
+        next = await fetchRadianceWallpapers(page);
+      } while (next.wallpapers.length === 0 && next.hasMore);
+
+      radiancePage.current = page;
+      setRadianceHasMore(next.hasMore);
+      setCollections((previous) => previous.map((collection) => {
+        if (collection.source !== "radiance") return collection;
+        const known = new Set(collection.images.map((image) => image.id));
+        return { ...collection, images: [...collection.images, ...next.wallpapers.filter((image) => !known.has(image.id))] };
+      }));
+    } catch (err) {
+      warn(`Could not load more Radiance wallpapers: ${String(err)}`);
+    } finally {
+      setRadianceLoading(false);
+    }
+  };
 
   // Getting here is the whole point of the home tip pointing at the palette
   // button, however the user got here. Retire it rather than leave it waiting
@@ -292,7 +352,7 @@ const WallpaperModal = () => {
             <Stack direction="horizontal" alignItems="center" gap={8} padding={[16, 10]}>
               {item.icon &&
                 <Image
-                  source={{ uri: item.icon }}
+                  source={typeof item.icon === "number" ? item.icon : { uri: item.icon }}
                   style={{
                     width: 24,
                     height: 24,
@@ -325,6 +385,13 @@ const WallpaperModal = () => {
                 { length: 160 + 6, offset: (160 + 6) * index, index }
               )}
               initialScrollIndex={item.images.findIndex((image) => image.id === currentWallpaper?.id) !== -1 ? item.images.findIndex((image) => image.id === currentWallpaper?.id) : undefined}
+              onEndReached={item.source === "radiance" ? loadMoreRadiance : undefined}
+              onEndReachedThreshold={1}
+              ListFooterComponent={item.source === "radiance" && radianceLoading ? (
+                <View style={{ width: 60, height: 100, justifyContent: "center", alignItems: "center" }}>
+                  <ActivityIndicator />
+                </View>
+              ) : undefined}
             />
           </View>
         )}
@@ -538,6 +605,7 @@ const WallpaperImage = ({ item, onPress, selectedId, isDownloading }: { item: Wa
           style={{ width: "100%", height: "100%", borderRadius: 12 }}
           onLoad={() => setImageLoaded(true)}
         />
+
       </View>
     </Pressable>
   );
