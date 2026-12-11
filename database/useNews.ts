@@ -1,11 +1,11 @@
 import { Model, Q } from "@nozbe/watermelondb";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Attachment } from "@/services/shared/attachment";
 import { News as SharedNews } from "@/services/shared/news";
 import { useAccountStore } from "@/stores/account";
 import { generateId } from "@/utils/generateId";
-import { info, warn } from "@/utils/logger/logger";
+import { info,warn } from "@/utils/logger/logger";
 
 import { getDatabaseInstance, useDatabase } from "./DatabaseProvider";
 import News from "./models/News";
@@ -14,40 +14,32 @@ import { safeWrite } from "./utils/safeTransaction";
 
 export function useNews(refresh = 0) {
   const database = useDatabase();
-  const lastUsedAccount = useAccountStore(state => state.lastUsedAccount);
-  const accounts = useAccountStore(state => state.accounts);
-  const [allNews, setAllNews] = useState<SharedNews[]>([]);
-
-  const activeServiceIds = useMemo(() => {
-    const account = accounts.find(acc => acc.id === lastUsedAccount);
-    return new Set(account?.services.map(service => service.id) ?? []);
-  }, [accounts, lastUsedAccount]);
+  const [news, setNews] = useState<SharedNews[]>([]);
+  const serviceIds = useAccountStore(state =>
+    state.accounts.find(account => account.id === state.lastUsedAccount)?.services.map(service => service.id).join(",") ?? ""
+  );
 
   useEffect(() => {
+    const accountServices = new Set(serviceIds.split(","));
     const query = database.get<News>('news').query();
 
-    const sub = query.observe().subscribe(records =>
-      setAllNews(
-        records
+    const sub = query.observe().subscribe(news =>
+      setNews(
+        news
           .map(mapNewsToShared)
+          .filter(item => accountServices.has(item.createdByAccount))
           .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
       )
     );
 
     return () => sub.unsubscribe();
-  }, [refresh, database]);
+  }, [refresh, database, serviceIds]);
 
-  return useMemo(
-    () => allNews.filter(item => activeServiceIds.has(item.createdByAccount)),
-    [allNews, activeServiceIds]
-  );
+  return news;
 }
 
 export function getNewsRouteId(item: SharedNews): string {
-  const discriminator = item.title?.trim()
-    ? `${item.title}${item.createdAt.getTime()}`
-    : `${item.createdAt.getTime()}${item.id}`;
-  return generateId(item.author + discriminator + item.createdByAccount);
+  return generateId(item.author + item.title + item.createdByAccount);
 }
 
 export async function getNewsById(id: string): Promise<SharedNews | undefined> {
@@ -58,17 +50,13 @@ export async function getNewsById(id: string): Promise<SharedNews | undefined> {
     .fetch();
   const cachedNews = records[0] ? mapNewsToShared(records[0]) : undefined;
 
-  if (cachedNews) {
-    return cachedNews;
-  }
-
   try {
     const { getManager } = await import("@/services/shared");
     const freshNews = await getManager()?.getNews();
-    return freshNews?.find(item => getNewsRouteId(item) === id);
+    return freshNews?.find(item => getNewsRouteId(item) === id) ?? cachedNews;
   } catch (error) {
     warn(`Unable to refresh news ${id}: ${String(error)}`);
-    return undefined;
+    return cachedNews;
   }
 }
 
@@ -145,7 +133,7 @@ export async function getNewsFromCache(): Promise<SharedNews[]> {
 
     return news
       .map(mapNewsToShared)
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
   } catch (e) {
     warn(String(e));
     return [];
