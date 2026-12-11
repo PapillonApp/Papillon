@@ -1,4 +1,5 @@
 import { Model, Q } from "@nozbe/watermelondb";
+import { addWeeks, differenceInCalendarWeeks, endOfISOWeek, startOfISOWeek } from "date-fns";
 import { useEffect, useState } from "react";
 
 import { Attachment } from "@/services/shared/attachment";
@@ -360,21 +361,14 @@ export async function updateHomeworkIsDone(
   );
 }
 
+const getFirstWeekStart = (year: number) => startOfISOWeek(new Date(year, 0, 4));
+
 export function getDateRangeOfWeek(
   weekNumber: number,
   year = new Date().getFullYear()
 ) {
-  const janFirst = new Date(year, 0, 1);
-  const daysOffset = (weekNumber - 1) * 7;
-  const weekStart = new Date(janFirst.setDate(janFirst.getDate() + daysOffset));
-  const day = weekStart.getDay();
-  const diff = weekStart.getDate() - day + (day <= 4 ? 1 : 8);
-  const start = new Date(weekStart.setDate(diff));
-  const end = new Date(start);
-  end.setDate(start.getDate() + 6);
-  start.setHours(0, 0, 0, 0);
-  end.setHours(23, 59, 59, 999);
-  return { start, end };
+  const start = addWeeks(getFirstWeekStart(year), weekNumber - 1);
+  return { start, end: endOfISOWeek(start) };
 }
 
 export function parseJsonArray(s: string): unknown[] {
@@ -387,11 +381,5 @@ export function parseJsonArray(s: string): unknown[] {
 }
 
 export function getWeekNumberFromDate(date: Date): number {
-  const { start } = getDateRangeOfWeek(1, date.getFullYear());
-  const days = Math.round(
-    (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
-      Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) /
-      (1000 * 60 * 60 * 24)
-  );
-  return Math.floor(days / 7) + 1;
+  return differenceInCalendarWeeks(date, getFirstWeekStart(date.getFullYear()), { weekStartsOn: 1 }) + 1;
 }
