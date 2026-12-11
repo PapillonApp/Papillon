@@ -64,9 +64,8 @@ export function applyGradientWallpaper(gradient: Gradient) {
   const directory = new Directory(Paths.document, "wallpapers");
   if (!directory.exists) directory.create();
 
-  const now = Date.now();
-  const id = `gradient:${now}`;
-  const file = new File(directory, `gradient-${now}.png`);
+  const id = `gradient:${Date.now()}`;
+  const file = new File(directory, `${id}.png`);
   file.writeSync(image.encodeToBytes());
 
   const { wallpaper: previous, lastImageWallpaper } = getAccountWallpaper();
