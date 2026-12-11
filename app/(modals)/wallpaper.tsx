@@ -22,7 +22,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import NativeSegmentedControl from "@/ui/native/NativeSegmentedControl"
 import { generateMeshGradient } from "@/utils/generative"
 import { applyGradientWallpaper, setAccountWallpaper, useAccountWallpaper, Gradient, GRADIENT_HEIGHT, GRADIENT_PALETTE, GRADIENT_WIDTH, isGradient, randomGradient, randomSeed } from "@/utils/gradientWallpaper"
-import { warn } from "@/utils/logger/logger"
+import { error as logError, warn } from "@/utils/logger/logger"
 import { fetchRadianceWallpapers, RADIANCE_ICON, RADIANCE_LINK } from "@/utils/wallpapers/radiance"
 
 const COLLECTIONS_SOURCE = "https://raw.githubusercontent.com/PapillonApp/datasets/refs/heads/main/wallpapers/index.json";
@@ -151,13 +151,14 @@ const WallpaperModal = () => {
     if (tab === "images" && collections.length > 0 && currentWallpaper) {
       const collectionIndex = collections.findIndex((collection) => collection.images.find((image) => image.id === currentWallpaper.id));
       if (collectionIndex > 0) {
-        setTimeout(() => {
+        const timer = setTimeout(() => {
           flatListRef.current?.scrollToIndex({
             index: collectionIndex,
             animated: true,
             viewOffset: Platform.OS === "ios" ? headerHeight : 0,
           });
         }, 10);
+        return () => clearTimeout(timer);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -165,18 +166,22 @@ const WallpaperModal = () => {
 
   const wallpaperDirectory = new Directory(Paths.document, "wallpapers");
 
+  const selectImageWallpaper = (nextWallpaper: Wallpaper) => {
+    clearTimeout(applyTimeout.current);
+    pendingGradient.current = null;
+    setAccountWallpaper({ wallpaper: nextWallpaper, lastImageWallpaper: nextWallpaper })
+  };
+
   const downloadAndSelect = (wallpaper: Wallpaper) => {
     const fileName = `${wallpaper.id}.jpg`;
 
     const wallpaperFile = new File(wallpaperDirectory, fileName);
     if (wallpaperFile.exists) {
-      setAccountWallpaper({
-        wallpaper: {
-          id: wallpaper.id,
-          path: {
-            directory: wallpaperDirectory.name,
-            name: wallpaperFile.name
-          }
+      selectImageWallpaper({
+        id: wallpaper.id,
+        path: {
+          directory: wallpaperDirectory.name,
+          name: wallpaperFile.name
         }
       })
       return;
@@ -188,13 +193,11 @@ const WallpaperModal = () => {
       wallpaperDirectory.create();
     }
     File.downloadFileAsync(wallpaper.url!, wallpaperFile).then((result) => {
-      setAccountWallpaper({
-        wallpaper: {
-          id: wallpaper.id,
-          path: {
-            directory: wallpaperDirectory.name,
-            name: result.name
-          }
+      selectImageWallpaper({
+        id: wallpaper.id,
+        path: {
+          directory: wallpaperDirectory.name,
+          name: result.name
         }
       })
     }).finally(() => {
@@ -202,39 +205,39 @@ const WallpaperModal = () => {
     })
   }
 
-  const uploadCustomWallpaper = () => {
+  const uploadCustomWallpaper = async () => {
     try {
-      ImagePicker.launchImageLibraryAsync({
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
         allowsEditing: true,
         aspect: [4, 3],
         quality: 1,
-      }).then((result) => {
-        if (result.canceled) return;
+      });
+      if (result.canceled || !result.assets?.[0]) return;
 
-        const asset = result.assets[0];
-        const sourceFile = new File(asset.uri);
+      if (!wallpaperDirectory.exists) {
+        wallpaperDirectory.create();
+      }
 
-        if (!wallpaperDirectory.exists) {
-          wallpaperDirectory.create();
+      const now = Date.now();
+      const destFile = new File(wallpaperDirectory, `custom:${now}.jpg`);
+      new File(result.assets[0].uri).copy(destFile);
+
+      if (isGradient(currentWallpaper) && currentWallpaper?.path?.name) {
+        const gradientFile = new File(wallpaperDirectory, currentWallpaper.path.name);
+        if (gradientFile.exists) gradientFile.delete();
+      }
+
+      selectImageWallpaper({
+        id: `custom:${now}`,
+        path: {
+          directory: wallpaperDirectory.name,
+          name: destFile.name
         }
-
-        const newFileName = `custom:${Date.now()}.jpg`;
-        const destFile = new File(wallpaperDirectory, newFileName);
-
-        sourceFile.copy(destFile);
-
-        setAccountWallpaper({
-          wallpaper: {
-            id: `custom:${Date.now()}`,
-            path: {
-              directory: wallpaperDirectory.name,
-              name: destFile.name
-            }
-          }
-        })
       })
-    } catch (error) {
-      console.log(error);
+      setTab("images");
+    } catch (err) {
+      logError(`Failed to upload custom wallpaper: ${String(err)}`);
     }
   }
 
@@ -280,18 +283,27 @@ const WallpaperModal = () => {
     }
   };
 
-  const downloadsSize = (wallpaperDirectory.info().size / (1024 * 1024)).toFixed(2) + " MB";
+  const downloadsSize = ((wallpaperDirectory.exists ? wallpaperDirectory.info().size ?? 0 : 0) / (1024 * 1024)).toFixed(2) + " MB";
 
   const clearWallpaper = () => {
-    setAccountWallpaper({ wallpaper: undefined })
+    clearTimeout(applyTimeout.current);
+    pendingGradient.current = null;
+    if (isGradient(currentWallpaper) && currentWallpaper?.path?.name) {
+      const gradientFile = new File(wallpaperDirectory, currentWallpaper.path.name);
+      if (gradientFile.exists) gradientFile.delete();
+    }
+    setAccountWallpaper({ wallpaper: null, lastImageWallpaper: undefined, wallpaperGradient: undefined })
   };
 
   const clearDownloads = () => {
-    wallpaperDirectory.delete();
+    clearTimeout(applyTimeout.current);
+    pendingGradient.current = null;
+    if (wallpaperDirectory.exists) wallpaperDirectory.delete();
     // Downloads are shared by every account: drop all references to them
     mutateProperty("personalization", {
-      wallpaper: undefined,
+      wallpaper: null,
       lastImageWallpaper: undefined,
+      wallpaperGradient: undefined,
       wallpapersByAccount: {}
     })
   };
@@ -311,6 +323,9 @@ const WallpaperModal = () => {
       <FlatList
         ref={flatListRef}
         data={tab === "images" ? collections : []}
+        onScrollToIndexFailed={({ index, averageItemLength }) => {
+          flatListRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: true });
+        }}
         onLayout={(e) => setListHeight(e.nativeEvent.layout.height)}
         // The gradient editor fills the visible sheet (the preview stretches), so there's nothing to scroll
         scrollEnabled={tab === "images"}
