@@ -66,7 +66,7 @@ export const formatGradeScoreForDisplay = (
   outOf: { value: number } | undefined,
   scale: GradeDisplayScale,
 ): { value: string; denominator: string } => {
-  if (!score || score.disabled || typeof score.value !== "number" || !Number.isFinite(score.value)) {
+  if (!score || score.disabled || typeof score.value !== "number") {
     return { value: score?.status ?? "N/A", denominator: "" };
   }
 

@@ -104,13 +104,7 @@ export function getCachedPeriodGrades(key: string): SharedPeriodGrades | null {
   if (!raw) { return null; }
 
   try {
-    const parsed = JSON.parse(raw, (k, v) =>
-      k === "givenAt" && typeof v === "string" ? new Date(v) : v
-    ) as SharedPeriodGrades;
-    return {
-      ...parsed,
-      fromCache: true,
-    };
+    return JSON.parse(raw, (k, v) => (k === "givenAt" && typeof v === "string" ? new Date(v) : v));
   } catch {
     periodGradesCache.remove(key);
     return null;
