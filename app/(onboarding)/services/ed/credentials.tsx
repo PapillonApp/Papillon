@@ -98,6 +98,7 @@ export default function EDLoginWithCredentials() {
           firstName: authentication.prenom,
           lastName: authentication.nom,
           schoolName: authentication.nomEtablissement,
+          className: authentication.profile?.classe?.libelle,
           services: [
             {
               id: device,

@@ -2,6 +2,7 @@ import { Client, InvalidCredentials, Require2FA } from "@blockshub/blocksdirecte
 
 import { runAuthRefresh } from "@/services/auth/coordinator";
 import { AuthErrorClassifier } from "@/services/auth/types";
+import { useAccountStore } from "@/stores/account";
 import { Auth } from "@/stores/account/types";
 
 const classifyEDError: AuthErrorClassifier = e => {
@@ -45,6 +46,14 @@ export function refreshEDAccount(accountId: string, credentials: Auth): Promise<
     }
 
     tracker.credentialReceived(auth);
+
+    const className = account.profile?.classe?.libelle;
+    const owner = useAccountStore.getState().accounts.find(acc => acc.services.some(service => service.id === accountId));
+    if (owner && className && owner.className !== className) {
+      useAccountStore.setState(state => ({
+        accounts: state.accounts.map(acc => acc.id === owner.id ? { ...acc, className } : acc),
+      }));
+    }
 
     return {
       auth,
