@@ -4,11 +4,11 @@ export type ScoreProperty = "studentScore" | "averageScore" | "minScore" | "maxS
 
 export const getSubjectAverageByProperty = (
   subject: Grade[],
-  property: ScoreProperty = "studentScore",
-  loop: boolean = false
+  property: ScoreProperty = "studentScore"
 ): number => {
   let calcGradesSum = 0;
   let calcOutOfSum = 0;
+  const optionalGrades: { points: number; outOf: number }[] = [];
 
   for (let i = 0; i < subject.length; i++) {
     const grade = subject[i];
@@ -31,39 +31,39 @@ export const getSubjectAverageByProperty = (
     const outOfValue = grade.outOf.value;
     const gradeValue = targetScore.value;
 
-    // Handle optional grades (only for student scores)
-    if (property === "studentScore" && grade.optional && !loop) {
-      const filteredSubject = subject.filter((_, idx) => idx !== i);
-      const avgWithout = getSubjectAverageByProperty(filteredSubject, property, true);
-      const avgWith = getSubjectAverageByProperty(subject, property, true);
+    let points = gradeValue * coefficient;
+    let outOf = outOfValue * coefficient;
 
-      // Only keep optional grade if it improves the average
-      if (avgWithout > avgWith) {
-        continue;
-      }
+    // Normalize grades to /20 scale
+    if (gradeValue > 20 || (coefficient < 1 && outOfValue - 20 >= -5) || outOfValue > 20) {
+      points = (gradeValue / outOfValue) * 20 * coefficient;
+      outOf = 20 * coefficient;
     }
 
     // Handle bonus grades (only for student scores)
     if (property === "studentScore" && grade.bonus) {
-      const averageMoy = outOfValue / 2;
-      const newGradeValue = gradeValue - averageMoy;
-
-      if (newGradeValue >= 0) {
-        calcGradesSum += newGradeValue;
-        calcOutOfSum += 1;
-      }
+      calcGradesSum += Math.max(0, points - outOf / 2);
       continue;
     }
 
-    // Normalize grades to /20 scale
-    if (gradeValue > 20 || (coefficient < 1 && outOfValue - 20 >= -5) || outOfValue > 20) {
-      const gradeOn20 = (gradeValue / outOfValue) * 20;
-      calcGradesSum += gradeOn20 * coefficient;
-      calcOutOfSum += 20 * coefficient;
-    } else {
-      calcGradesSum += gradeValue * coefficient;
-      calcOutOfSum += outOfValue * coefficient;
+    // Handle optional grades (only for student scores)
+    if (property === "studentScore" && grade.optional) {
+      optionalGrades.push({ points, outOf });
+      continue;
     }
+
+    calcGradesSum += points;
+    calcOutOfSum += outOf;
+  }
+
+  // Only keep optional grades that improve the average
+  optionalGrades.sort((a, b) => b.points / b.outOf - a.points / a.outOf);
+  for (const { points, outOf } of optionalGrades) {
+    if (calcOutOfSum > 0 && points / outOf <= calcGradesSum / calcOutOfSum) {
+      break;
+    }
+    calcGradesSum += points;
+    calcOutOfSum += outOf;
   }
 
   if (calcOutOfSum > 0) {
