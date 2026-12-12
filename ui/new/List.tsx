@@ -25,6 +25,7 @@ type ListItemProps = MarkerProps & {
   style?: any;
   entering?: any;
   exiting?: any;
+  preview?: boolean | React.ReactNode;
 };
 
 type ListViewProps = MarkerProps & {
@@ -116,7 +117,7 @@ const renderListRow = ({
   gapBefore = 0,
   listAnimated,
   colors,
-}) => {
+  }) => {
   const ItemComponent = listAnimated ? Reanimated.View : View;
   const entering = itemProps.entering ?? (itemProps.animated ? PapillonAppearIn : undefined);
   const exiting = itemProps.exiting ?? (itemProps.animated ? PapillonAppearOut : undefined);
@@ -176,13 +177,24 @@ const renderListRow = ({
               ...itemProps.containerStyle,
             },
       ]}
-      layout={itemProps.animated ? Animation(LinearTransition, "list") : undefined}
+      layout={
+        itemProps.animated ? Animation(LinearTransition, "list") : undefined
+      }
       entering={entering}
       exiting={exiting}
     >
       {itemProps.href ? (
         <Link href={itemProps.href} asChild>
-          {touchable}
+          {itemProps.preview !== undefined && (
+            <Link.Preview>
+              {itemProps.preview === true ? undefined : itemProps.preview}
+            </Link.Preview>
+          )}
+          {itemProps.preview !== undefined ? (
+              <Link.Trigger>{touchable}</Link.Trigger>
+          ) : (
+            touchable
+          )}
         </Link>
       ) : (
         touchable
