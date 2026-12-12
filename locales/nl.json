@@ -493,7 +493,7 @@
   "Grades_Search_Empty_Title": "Geen resultaten",
   "Grades_Search_Empty_Description": "Geen cijfer of vak komt overeen met je zoekopdracht.",
   "Modal_Grades_OptionalGrade": "Optioneel cijfer",
-  "Modal_Grades_BonusGrade": "Bonus",
+  "Modal_Grades_BonusGrade": "Bonuscijfer",
   "Attendance_Hours_Unjustified_Value": "{{duration}} niet verantwoord",
   "Attendance_Duration_Minutes": "{{value}} min",
   "Attendance_Duration_HoursMinutes_Detailed": "{{hours}} u {{minutes}} min",

@@ -485,7 +485,7 @@
   "Course_LiveActivity_Ended": "Afsluttet",
   "Course_LiveActivity_Starting": "Starter om",
   "Course_LiveActivity_Ending": "Slutter om",
-  "Tasks_Widget_For": "For {{day}}",
+  "Tasks_Widget_For": "Til {{day}}",
   "Grades_Avg_Median_Description": "Beregner medianen af alle dine karakterer",
   "Grades_Error_Title": "Noget gik galt",
   "Grades_Error_Description": "{{service}} kunne ikke hente dine karakterer. Prøv igen om lidt.",

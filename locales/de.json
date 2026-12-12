@@ -579,7 +579,7 @@
   "Task_Edit_Title": "Hausaufgabe bearbeiten",
   "Task_New_Subject": "Fach",
   "Task_New_NoSubject": "Noch keine Fächer. Sie erscheinen hier nach der ersten Synchronisierung deines Kontos.",
-  "Task_New_DueDate": "Liefertermin",
+  "Task_New_DueDate": "Abgabetermin",
   "Task_New_DueDate_Edit": "Ändern",
   "Task_New_TaskDescription": "Inhalt der Hausaufgabe",
   "Task_New_TaskDescription_Placeholder": "Inhalt der Hausaufgabe",
