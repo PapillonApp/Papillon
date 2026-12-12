@@ -74,6 +74,7 @@ import { Kid } from "./kid";
 export class AccountManager {
   private clients: Record<string, SchoolServicePlugin> = {};
   private failures = new Map<Capabilities, ServiceFailure[]>();
+  refreshVersion = 0;
 
   getFailures(capability: Capabilities): ServiceFailure[] {
     return this.failures.get(capability) ?? [];
@@ -418,7 +419,7 @@ export class AccountManager {
         multiple: true,
         fallback: async () => getCoursesFromCache([weekNumber], date.getFullYear()),
         saveToCache: async (data: CourseDay[]) => {
-          addCourseDayToDatabase(data);
+          await addCourseDayToDatabase(data);
         },
       }
     );
@@ -870,6 +871,7 @@ export const initializeAccountManager = async (
     }
 
     await manager.refreshAllAccounts(options);
+    manager.refreshVersion += 1;
     // A newer initialization for another account may have taken over while this
     // one was refreshing; publishing now would hand screens the stale account.
     if (globalManager === manager) {
