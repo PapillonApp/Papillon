@@ -1,14 +1,12 @@
-import { User } from "@blockshub/blockscho";
-
-import { fetchAppschoNews } from "@/services/appscho/news";
-import { fetchAppschoTimetable } from "@/services/appscho/timetable";
-import { News } from "@/services/shared/news";
-import { CourseDay } from "@/services/shared/timetable";
 import { Capabilities, SchoolServicePlugin } from "@/services/shared/types";
 import { Auth, Services } from "@/stores/account/types";
-import { error } from "@/utils/logger/logger";
-
+import { User } from "@blockshub/blockscho";
 import { refreshAppSchoAccount } from "./refresh";
+import { error } from "@/utils/logger/logger";
+import { CourseDay } from "@/services/shared/timetable";
+import { fetchAppschoTimetable } from "@/services/appscho/timetable";
+import { News } from "@/services/shared/news";
+import { fetchAppschoNews } from "@/services/appscho/news";
 
 export class Appscho implements SchoolServicePlugin {
   displayName = "AppScho";
@@ -36,7 +34,7 @@ export class Appscho implements SchoolServicePlugin {
   async getWeeklyTimetable(weekNumber: number, date: Date, forceRefresh?: boolean): Promise<CourseDay[]> {
     if (this.session) {
       const instanceId = String(this.authData.additionals?.["instanceId"]);
-      return fetchAppschoTimetable(this.session, this.accountId, weekNumber, instanceId, forceRefresh, date);
+      return fetchAppschoTimetable(this.session, this.accountId, date, instanceId, forceRefresh);
     }
 
     error("Session is not valid", "Appscho.getWeeklyTimetable");

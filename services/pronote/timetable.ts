@@ -9,7 +9,6 @@ import {
   timetableFromWeek,
   translateToWeekNumber,
 } from "@blockshub/pawnote-lts";
-import { format, startOfDay } from "date-fns";
 
 import { Course, CourseDay, CourseResource, CourseStatus, CourseType } from "@/services/shared/timetable";
 import { error } from "@/utils/logger/logger";
@@ -37,7 +36,7 @@ export async function fetchPronoteWeekTimetable(
   const dayMap: Record<string, Course[]> = {};
 
   for (const course of mappedCourses) {
-    const dayKey = format(course.from, "yyyy-MM-dd");
+    const dayKey = course.from.toISOString().split("T")[0];
     dayMap[dayKey] = dayMap[dayKey] || [];
     dayMap[dayKey].push(course);
   }
@@ -46,8 +45,8 @@ export async function fetchPronoteWeekTimetable(
     dayMap[day].sort((a, b) => a.from.getTime() - b.from.getTime());
   }
 
-  return Object.values(dayMap).map((courses) => ({
-    date: startOfDay(courses[0].from),
+  return Object.entries(dayMap).map(([day, courses]) => ({
+    date: new Date(day),
     courses
   }));
 }
@@ -72,11 +71,11 @@ const mapCourses = (
     }
     if (c.is === "lesson") {
       courseList.push({
-        subject: c.subject?.name || c.status || c.notes || "Cours",
+        subject: c.subject?.name ?? "",
         id: c.id,
         type: CourseType.LESSON,
         room: c.classrooms.join(", "),
-        teacher: [...c.teacherNames, ...c.personalNames].join(", "),
+        teacher: c.teacherNames.join(", "),
         group: c.groupNames.join(", "),
         status: mapCourseStatus(c),
         customStatus: c.status,
@@ -139,7 +138,13 @@ export async function fetchPronoteCourseResources(
 }
 
 const mapCourseStatus = (course: TimetableClassLesson): CourseStatus | undefined => {
-  if (course.canceled) {
+  // eslint-disable-next-line default-case
+  switch (course.status) {
+  case "Cours annulé":
+  case "Prof. absent":
+  case "Classe absente":
+  case "Prof./pers. absent":
+  case "Sortie pédagogique":
     return CourseStatus.CANCELED;
   }
 
@@ -147,9 +152,5 @@ const mapCourseStatus = (course: TimetableClassLesson): CourseStatus | undefined
     return CourseStatus.EVALUATED;
   }
 
-  if (course.status?.trim()) {
-    return CourseStatus.EDITED;
-  }
-
-  return undefined;
+  return undefined
 };

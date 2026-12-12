@@ -1,10 +1,7 @@
-import { getPlanning, Lesson, User } from "@blockshub/blockscho";
-import { endOfISOWeek, format, startOfDay, startOfISOWeek } from "date-fns";
-
-import { getDateRangeOfWeek } from "@/database/useHomework";
-
-import { parseADEDescription } from "../local/parsers/ade-parser";
+import { User, getPlanning, Lesson } from "@blockshub/blockscho";
+import { endOfISOWeek, startOfISOWeek } from "date-fns";
 import { Course, CourseDay, CourseType } from "../shared/timetable";
+import { parseADEDescription } from "../local/parsers/ade-parser";
 
 function parseAppschoDate(dateStr: string): Date {
   if (!dateStr) return new Date(NaN);
@@ -14,14 +11,12 @@ function parseAppschoDate(dateStr: string): Date {
 export async function fetchAppschoTimetable(
   session: User,
   accountId: string,
-  weekNumber: number,
+  date: Date,
   instanceId: string,
-  _forceRefresh?: boolean,
-  date?: Date
+  _forceRefresh?: boolean
 ): Promise<CourseDay[]> {
-  const { start, end } = date
-    ? { start: startOfISOWeek(date), end: endOfISOWeek(date) }
-    : getDateRangeOfWeek(weekNumber);
+  const start = startOfISOWeek(date);
+  const end = endOfISOWeek(date);
   try {
     const planning = await getPlanning(instanceId, session.token);
     if(!planning || planning.length === 0) {
@@ -34,17 +29,17 @@ export async function fetchAppschoTimetable(
     const eventsByDate = new Map<string, Lesson[]>();
     weekEvents.forEach((lesson: Lesson) => {
       const lessonDate = parseAppschoDate(lesson.dtstart);
-      const dateKey = format(lessonDate, "yyyy-MM-dd");
+      const dateKey = lessonDate.toISOString().split('T')[0];
       const existing = eventsByDate.get(dateKey) || [];
       existing.push(lesson);
       eventsByDate.set(dateKey, existing);
     });
     const result: CourseDay[] = [];
-    for (let d = startOfDay(start); d <= end; d.setDate(d.getDate() + 1)) {
-      const dateKey = format(d, "yyyy-MM-dd");
+    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+      const dateKey = d.toISOString().split('T')[0];
       const dayEvents = eventsByDate.get(dateKey) || [];
       result.push({
-        date: startOfDay(d),
+        date: new Date(d),
         courses: mapAppschoCourses(dayEvents, accountId)
       });
     }

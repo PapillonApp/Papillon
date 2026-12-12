@@ -1,7 +1,5 @@
-import { endOfISOWeek, format, startOfDay, startOfISOWeek } from "date-fns";
+import { endOfISOWeek, startOfISOWeek } from "date-fns";
 import { EventResponse, Multi } from "esup-multi.js";
-
-import { getDateRangeOfWeek } from "@/database/useHomework";
 
 import {
   Course,
@@ -13,36 +11,28 @@ import {
 export async function fetchMultiTimetable(
   session: Multi,
   accountId: string,
-  weekNumber: number,
-  date?: Date
+  date: Date
 ): Promise<CourseDay[]> {
-  const { start, end } = date
-    ? { start: startOfISOWeek(date), end: endOfISOWeek(date) }
-    : getDateRangeOfWeek(weekNumber);
+  const start = startOfISOWeek(date);
+  const end = endOfISOWeek(date);
+  const result: CourseDay[] = [];
 
   const timetable = await session.getSchedules({
-    startDate: format(start, "yyyy-MM-dd"),
-    endDate: format(end, "yyyy-MM-dd"),
+    startDate: start.toISOString().split("T")[0],
+    endDate: end.toISOString().split("T")[0],
   });
 
-  const dayMap: Record<string, Course[]> = {};
-  for (const planning of timetable.plannings) {
-    const courses = mapMultiCourse(planning.events, accountId);
-    for (const course of courses) {
-      const dayKey = format(course.from, "yyyy-MM-dd");
-      dayMap[dayKey] = dayMap[dayKey] || [];
-      dayMap[dayKey].push(course);
-    }
+  for (const day of timetable.plannings) {
+    const courses = mapMultiCourse(day.events, accountId);
+    result.push({
+      date: day.events[0]?.startDateTime
+        ? new Date(day.events[0].startDateTime)
+        : new Date(),
+      courses: courses,
+    });
   }
 
-  for (const day in dayMap) {
-    dayMap[day].sort((a, b) => a.from.getTime() - b.from.getTime());
-  }
-
-  return Object.values(dayMap).map(courses => ({
-    date: startOfDay(courses[0].from),
-    courses,
-  }));
+  return result;
 }
 
 function mapMultiCourse(data: EventResponse[], accountId: string): Course[] {
