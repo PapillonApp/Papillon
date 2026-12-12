@@ -1,3 +1,8 @@
+import { Papicons } from "@getpapillon/papicons";
+import { useTheme } from "expo-router/react-navigation";
+import { CameraView, useCameraPermissions } from "expo-camera";
+import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
 import {
   AuthenticateError,
   createSessionHandle,
@@ -9,12 +14,6 @@ import {
   securitySave,
   securitySource,
 } from "@blockshub/pawnote-lts";
-import { Papicons } from "@getpapillon/papicons";
-import { CameraView, useCameraPermissions } from "expo-camera";
-import * as Device from "expo-device";
-import * as Haptics from "expo-haptics";
-import { router } from "expo-router";
-import { useTheme } from "expo-router/react-navigation";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Modal, StyleSheet, TextInput, View } from "react-native";
@@ -25,14 +24,14 @@ import { useAccountStore } from "@/stores/account";
 import { Services } from "@/stores/account/types";
 import Button from "@/ui/components/Button";
 import Icon from "@/ui/components/Icon";
-import SafeHorizontalView from "@/ui/components/SafeHorizontalView";
 import Typography from "@/ui/components/Typography";
 import { URLToBase64 } from "@/utils/attachments/helper";
-import { error as logError } from "@/utils/logger/logger";
 import { setPendingPronoteChallenge } from "@/utils/pronote/challenge";
 import { customFetcher } from "@/utils/pronote/fetcher";
 import { GetIdentityFromPronoteUsername } from "@/utils/pronote/name";
 import uuid from "@/utils/uuid/uuid";
+import SafeHorizontalView from "@/ui/components/SafeHorizontalView";
+import * as Device from "expo-device";
 
 export default function PronoteLoginWithQR() {
   const theme = useTheme();
@@ -64,7 +63,7 @@ export default function PronoteLoginWithQR() {
     const accountID = uuid();
 
     try {
-      const decodedJSON = JSON.parse(QRData);
+      const decodedJSON = JSON.parse(QRData!);
 
       const data = {
         jeton: decodedJSON.jeton,
@@ -78,16 +77,11 @@ export default function PronoteLoginWithQR() {
         refresh = await loginQrCode(session, {
           qr: data,
           pin: QRValidationCode,
-          deviceUUID: accountID,
-        });
-      } catch (error) {
-        if (error instanceof SecurityError) {
-          if (
-            !error.handle.shouldCustomPassword &&
-            !error.handle.shouldCustomDoubleAuth &&
-            error.handle.shouldEnterSource &&
-            !error.handle.shouldEnterPIN
-          ) {
+          deviceUUID: accountID
+        })
+      } catch(error) {
+        if (error instanceof SecurityError && !error.handle.shouldCustomPassword && !error.handle.shouldCustomDoubleAuth) {
+          if (error.handle.shouldEnterSource && !error.handle.shouldEnterPIN) {
             const mode: DoubleAuthMode = DoubleAuthMode.MGDA_NotificationSeulement;
             const source = deviceName.length > 30 ? "Pronote" : deviceName;
             await securitySource(session, source);
@@ -98,7 +92,7 @@ export default function PronoteLoginWithQR() {
               session,
               context.authentication,
               context.identity,
-              context.initialUsername
+              context.initialUsername,
             );
           } else {
             setPendingPronoteChallenge({ session, error, deviceUUID: accountID });
@@ -106,22 +100,18 @@ export default function PronoteLoginWithQR() {
             router.push("/(onboarding)/services/pronote/challenge");
             return;
           }
-        } else {
-          throw error;
         }
       }
 
-      if (!refresh) {
-        throw new AuthenticateError("Missing refresh information");
-      }
+      if (!refresh) { throw AuthenticateError; }
 
       const user = session.user.resources[0];
       const schoolName = user.establishmentName;
       const className = user.className;
-      const { firstName, lastName } = GetIdentityFromPronoteUsername(session.user.name);
+      const { firstName, lastName } = GetIdentityFromPronoteUsername(session.user.name)
       let pp = "";
       if (session.user.resources[0].profilePicture?.url) {
-        pp = await URLToBase64(session.user.resources[0].profilePicture?.url);
+        pp = await URLToBase64(session.user.resources[0].profilePicture?.url)
       }
 
       useAccountStore.getState().addAccount({
@@ -132,7 +122,7 @@ export default function PronoteLoginWithQR() {
         className,
         customisation: {
           profilePicture: pp,
-          subjects: {},
+          subjects: {}
         },
         services: [{
           id: accountID,
@@ -144,27 +134,25 @@ export default function PronoteLoginWithQR() {
               instanceURL: refresh.url,
               kind: refresh.kind,
               username: refresh.username,
-              deviceUUID: accountID,
-            },
+              deviceUUID: accountID
+            }
           },
           serviceId: Services.PRONOTE,
           createdAt: (new Date()).toISOString(),
-          updatedAt: (new Date()).toISOString(),
+          updatedAt: (new Date()).toISOString()
         }],
         createdAt: (new Date()).toISOString(),
-        updatedAt: (new Date()).toISOString(),
+        updatedAt: (new Date()).toISOString()
       });
-      useAccountStore.getState().setLastUsedAccount(accountID);
+      useAccountStore.getState().setLastUsedAccount(accountID)
       setTimeout(() => {
         setLoadingModalVisible(false);
         return router.dismissTo("/");
       }, 1000);
     } catch (error) {
-      logError(`Failed to log in via PRONOTE QR code: ${String(error)}`);
+      console.error(error);
       setLoadingModalVisible(false);
-      setScanned(false);
-      setQRData(null);
-      setQRValidationCode("");
+      resetScanner();
       Alert.alert(t("Alert_Auth_Error"), t("ONBOARDING_ALERT_LOGIN_ABORTED"));
     }
   }
@@ -185,11 +173,15 @@ export default function PronoteLoginWithQR() {
     setPinModalVisible(true);
   };
 
-  const closePinModal = () => {
-    setPinModalVisible(false);
+  const resetScanner = () => {
     setScanned(false);
     setQRData(null);
     setQRValidationCode("");
+  };
+
+  const closePinModal = () => {
+    setPinModalVisible(false);
+    resetScanner();
   };
 
   const keyboardDidShow = () => setKeyboardOpen(true);
@@ -376,9 +368,6 @@ export default function PronoteLoginWithQR() {
               title={t("CONFIRM_BTN")}
               disabled={QRValidationCode.length !== 4}
               onPress={() => {
-                if (QRValidationCode.length !== 4) {
-                  return;
-                }
                 setPinModalVisible(false);
                 loginQR();
               }}
@@ -407,23 +396,26 @@ export default function PronoteLoginWithQR() {
       </View>
 
       {permission?.granted && (
-        <CameraView
-          facing="back"
-          barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-          onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
-          style={StyleSheet.absoluteFill}
-        />
+        <>
+          <CameraView
+            facing="back"
+            barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
+            onBarcodeScanned={
+              scanned ? undefined : handleBarCodeScanned
+            }
+            style={StyleSheet.absoluteFillObject}
+          />
+          <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
+            <View style={styles.maskTop} />
+            <View style={styles.maskRow}>
+              <View style={styles.mask} />
+              <View style={styles.transparentSquareBorder} />
+              <View style={styles.mask} />
+            </View>
+            <View style={styles.mask} />
+          </View>
+        </>
       )}
-
-      <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <View style={styles.overlayTop} />
-        <View style={styles.overlayMiddleRow}>
-          <View style={styles.overlaySide} />
-          <View style={styles.viewfinder} />
-          <View style={styles.overlaySide} />
-        </View>
-        <View style={styles.overlayBottom} />
-      </View>
     </SafeAreaView>
   );
 }
@@ -435,30 +427,34 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "black",
   },
-  overlayTop: {
-    height: "35%",
-    backgroundColor: "rgba(0, 0, 0, 0.45)",
+  mask: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.3)",
   },
-  overlayMiddleRow: {
+  maskTop: {
+    height: "35%",
+    backgroundColor: "rgba(0, 0, 0, 0.3)",
+  },
+  maskRow: {
     height: 300,
     flexDirection: "row",
   },
-  overlaySide: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.45)",
+  backButton: {
+    position: 'absolute',
+    left: 16,
+    zIndex: 200,
+    backgroundColor: '#ffffff42',
+    padding: 10,
+    borderRadius: 100,
   },
-  viewfinder: {
+  transparentSquareBorder: {
     width: 300,
     height: 300,
+    backgroundColor: "transparent",
     borderWidth: 2,
     borderColor: "#fff",
     borderRadius: 30,
     borderCurve: "continuous",
-    backgroundColor: "transparent",
-  },
-  overlayBottom: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.45)",
   },
 
   explainations: {

@@ -1,13 +1,13 @@
 import { Client, TimetableCourse, TimetableCourseType } from "@blockshub/blocksdirecte";
 
-import { getDateRangeOfWeek } from "@/database/useHomework";
+import { getWeekRangeFromDate } from "@/database/useHomework";
 import { warn } from "@/utils/logger/logger";
 
 import { Course, CourseDay, CourseStatus, CourseType } from "../shared/timetable";
 
-export async function fetchEDTimetable(session: Client, accountId: string, weekNumber: number): Promise<CourseDay[]> {
+export async function fetchEDTimetable(session: Client, accountId: string, date: Date): Promise<CourseDay[]> {
   try {
-    const { start, end } = getDateRangeOfWeek(weekNumber);
+    const { start, end } = getWeekRangeFromDate(date);
 
     const timetable = (await session.timetable.getTimetableBetweenDates(start, end, false)).filter(course => course.codeMatiere !== "");
     const mappedCourses = mapEcoleDirecteCourses(timetable, accountId);

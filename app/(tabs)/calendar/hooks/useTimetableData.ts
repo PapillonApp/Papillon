@@ -23,6 +23,7 @@ export function useTimetableData(weekNumber: number, currentDate: Date = new Dat
   const fetchedWeeks = useRef<Set<string>>(new Set());
 
   const [manager, setManager] = useState(() => getManager(true));
+  const [managerEpoch, setManagerEpoch] = useState(0);
 
   // Read through selectors: switching accounts has to rebuild `services`, or the
   // filter below would keep matching the previous account and hide every course.
@@ -105,10 +106,11 @@ export function useTimetableData(weekNumber: number, currentDate: Date = new Dat
 
   useEffect(() => {
     fetchWeeklyTimetable(weekNumber);
-  }, [weekNumber, fetchWeeklyTimetable]);
+  }, [weekNumber, managerEpoch, fetchWeeklyTimetable]);
 
   const handleManager = useCallback((updatedManager: AccountManager) => {
     setManager(updatedManager);
+    setManagerEpoch(prev => prev + 1);
     fetchedWeeks.current.clear();
     setError(null);
   }, []);

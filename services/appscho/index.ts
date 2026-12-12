@@ -34,7 +34,7 @@ export class Appscho implements SchoolServicePlugin {
   async getWeeklyTimetable(weekNumber: number, date: Date, forceRefresh?: boolean): Promise<CourseDay[]> {
     if (this.session) {
       const instanceId = String(this.authData.additionals?.["instanceId"]);
-      return fetchAppschoTimetable(this.session, this.accountId, weekNumber, instanceId, forceRefresh);
+      return fetchAppschoTimetable(this.session, this.accountId, date, instanceId, forceRefresh);
     }
 
     error("Session is not valid", "Appscho.getWeeklyTimetable");
