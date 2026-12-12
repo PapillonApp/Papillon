@@ -1,11 +1,11 @@
 import { Kind, Lesson, Skolengo } from "skolengojs";
 
-import { getDateRangeOfWeek } from "@/database/useHomework";
+import { getWeekRangeFromDate } from "@/database/useHomework";
 
 import { Course, CourseDay, CourseStatus, CourseType } from "../shared/timetable";
 
-export async function fetchSkolengoTimetable(session: Skolengo, accountId: string, weekNumber: number): Promise<CourseDay[]> {
-  const { start, end } = getDateRangeOfWeek(weekNumber)
+export async function fetchSkolengoTimetable(session: Skolengo, accountId: string, date: Date): Promise<CourseDay[]> {
+  const { start, end } = getWeekRangeFromDate(date)
   const result: CourseDay[] = []
 
   const getTimetable = async (sessionToUse: Skolengo, kidName?: string) => {
