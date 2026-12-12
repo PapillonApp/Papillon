@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import { Attachment } from "@/services/shared/attachment";
 import { News as SharedNews } from "@/services/shared/news";
+import { useAccountStore } from "@/stores/account";
 import { generateId } from "@/utils/generateId";
 import { info,warn } from "@/utils/logger/logger";
 
@@ -14,19 +15,25 @@ import { safeWrite } from "./utils/safeTransaction";
 export function useNews(refresh = 0) {
   const database = useDatabase();
   const [news, setNews] = useState<SharedNews[]>([]);
+  const serviceIds = useAccountStore(state =>
+    state.accounts.find(account => account.id === state.lastUsedAccount)?.services.map(service => service.id).join(",") ?? ""
+  );
 
   useEffect(() => {
-
+    const accountServices = new Set(serviceIds.split(","));
     const query = database.get<News>('news').query();
 
     const sub = query.observe().subscribe(news =>
       setNews(
-        news.map(mapNewsToShared).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+        news
+          .map(mapNewsToShared)
+          .filter(item => accountServices.has(item.createdByAccount))
+          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
       )
     );
 
     return () => sub.unsubscribe();
-  }, [refresh, database]);
+  }, [refresh, database, serviceIds]);
 
   return news;
 }

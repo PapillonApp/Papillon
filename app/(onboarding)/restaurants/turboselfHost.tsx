@@ -104,7 +104,7 @@ export default function TurboSelfSelectHost() {
           sibling.type,
           sibling.cardNumber,
           sibling.cafeteriaUrl,
-          sibling.premissions
+          sibling.permissions
         )
     );
   }, [search.siblings]);
@@ -240,7 +240,14 @@ export default function TurboSelfSelectHost() {
                   }
 
                   if (String(search.action) === "addService") {
-                    store.addServiceToAccount(store.lastUsedAccount, service)
+                    const existing = store.accounts
+                      .find(account => account.id === store.lastUsedAccount)
+                      ?.services.find(item => item.serviceId === Services.TURBOSELF && item.auth.additionals?.hoteId === service.auth.additionals.hoteId)
+                    if (existing) {
+                      store.updateServiceAuthData(existing.id, service.auth)
+                    } else {
+                      store.addServiceToAccount(store.lastUsedAccount, service)
+                    }
                     await initializeAccountManager()
                     router.back();
                     router.back();
