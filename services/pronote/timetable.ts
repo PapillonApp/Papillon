@@ -71,7 +71,7 @@ const mapCourses = (
     }
     if (c.is === "lesson") {
       courseList.push({
-        subject: c.subject!.name,
+        subject: c.subject?.name ?? "",
         id: c.id,
         type: CourseType.LESSON,
         room: c.classrooms.join(", "),

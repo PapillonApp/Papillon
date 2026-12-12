@@ -17,6 +17,7 @@ export async function fetchEDHomeworks(
 
     for (const subject of matieres) {
       const homework = subject.aFaire
+      if (!homework) { continue; }
       response.push({
         attachments: [],
         content: homework?.contenu ?? "",
