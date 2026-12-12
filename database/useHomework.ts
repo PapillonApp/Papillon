@@ -1,5 +1,5 @@
 import { Model, Q } from "@nozbe/watermelondb";
-import { endOfISOWeek, getISOWeek, setISOWeek, startOfISOWeek } from "date-fns";
+import { addWeeks, differenceInCalendarWeeks, endOfISOWeek, startOfISOWeek } from "date-fns";
 import { useEffect, useState } from "react";
 
 import { Attachment } from "@/services/shared/attachment";
@@ -396,15 +396,14 @@ export async function updateHomeworkIsDone(
   );
 }
 
+const getFirstWeekStart = (year: number) => startOfISOWeek(new Date(year, 0, 4));
+
 export function getDateRangeOfWeek(
   weekNumber: number,
   year = new Date().getFullYear()
 ) {
-  const reference = setISOWeek(new Date(year, 0, 4), weekNumber);
-  return {
-    start: startOfISOWeek(reference),
-    end: endOfISOWeek(reference),
-  };
+  const start = addWeeks(getFirstWeekStart(year), weekNumber - 1);
+  return { start, end: endOfISOWeek(start) };
 }
 
 export function parseJsonArray(s: string): unknown[] {
@@ -417,5 +416,5 @@ export function parseJsonArray(s: string): unknown[] {
 }
 
 export function getWeekNumberFromDate(date: Date): number {
-  return getISOWeek(date);
+  return differenceInCalendarWeeks(date, getFirstWeekStart(date.getFullYear()), { weekStartsOn: 1 }) + 1;
 }
