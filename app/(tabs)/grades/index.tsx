@@ -1,32 +1,33 @@
+import React, { useCallback, useMemo, useState } from 'react';
 import { Link, Stack, useTheme } from 'expo-router';
 import { t } from 'i18next';
 import { ArrowUpDown } from 'lucide-react-native';
-import React, { useCallback, useMemo, useState } from 'react';
-import { FlatList, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import type { SFSymbol } from 'sf-symbols-typescript';
 
-import { AndroidHeaderMenu } from '@/components/AndroidHeaderItems';
-import { useLoadErrorAlert } from '@/hooks/useLoadErrorAlert';
-import { allowAllAuthRetries } from '@/services/auth/coordinator';
-import { Grade, Period, Subject } from '@/services/shared/grade';
-import { useSettingsStore } from '@/stores/settings';
-import SafeHorizontalView, { SAFE_HORIZONTAL_EDGES } from '@/ui/components/SafeHorizontalView';
-import CompactGrade from '@/ui/new/CompactGrade';
-import List from '@/ui/new/List';
-import Typography from '@/ui/new/Typography';
-import useResizable from '@/ui/utils/Resizable';
-import { formatGradeScoreForDisplay, formatScoreForDisplay, getGradeDisplayScale } from '@/utils/grades/scale';
+import { FlatList, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import i18n from '@/utils/i18n';
+import { useLoadErrorAlert } from '@/hooks/useLoadErrorAlert';
+import { useAccountStore } from '@/stores/account';
+import { useSettingsStore } from '@/stores/settings';
+import { allowAllAuthRetries } from '@/services/auth/coordinator';
+import { getGradeDisplayScale, formatScoreForDisplay, formatGradeScoreForDisplay } from '@/utils/grades/scale';
 import { getPeriodName, getPeriodNumber, isPeriodWithNumber } from '@/utils/services/periods';
-import { getSubjectEmoji } from '@/utils/subjects/emoji';
 import { getSubjectName } from '@/utils/subjects/name';
+import { getSubjectEmoji } from '@/utils/subjects/emoji';
+import { Grade, Period, Subject } from '@/services/shared/grade';
 
+import { usePeriodsData } from './hooks/usePeriodsData';
+import { useGradesData } from './hooks/useGradesData';
+import Typography from '@/ui/new/Typography';
 import Averages from './atoms/Averages';
 import GradesEmptyState from './atoms/GradesEmptyState';
 import GradesLoading from './atoms/GradesLoading';
-import { useGradesData } from './hooks/useGradesData';
-import { usePeriodsData } from './hooks/usePeriodsData';
+import List from '@/ui/new/List';
+import useResizable from '@/ui/utils/Resizable';
+import CompactGrade from '@/ui/new/CompactGrade';
+import { AndroidHeaderMenu } from '@/components/AndroidHeaderItems';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import SafeHorizontalView, { SAFE_HORIZONTAL_EDGES } from '@/ui/components/SafeHorizontalView';
 
 const isAndroid = Platform.OS === 'android';
 
@@ -77,13 +78,22 @@ const GradesView = () => {
   const { subjects, history, averages, isAverageServiceProvided, refresh: refreshGrades, loading: loadingGrades, error: gradesError, failures: gradesFailures } = useGradesData(currentPeriod);
 
   const loading = loadingPeriods || loadingGrades;
-  const failure = gradesFailures[0] ?? periodsFailures[0];
+  const periodServiceId = useAccountStore(state =>
+    state.accounts
+      .find(account => account.id === state.lastUsedAccount)
+      ?.services.find(service => service.id === currentPeriod?.createdByAccount)
+      ?.serviceId
+  );
+  const relevantFailures = (gradesFailures.length > 0 ? gradesFailures : periodsFailures).filter(f =>
+    periodServiceId === undefined || f.service === periodServiceId
+  );
+  const failure = relevantFailures[0];
   const hasError = Boolean(gradesError || periodsError || failure);
 
   useLoadErrorAlert({
     subject: "tes notes",
     error: gradesError ?? periodsError,
-    failures: gradesFailures.length > 0 ? gradesFailures : periodsFailures,
+    failures: relevantFailures,
     hasData: subjects.length > 0,
   });
 

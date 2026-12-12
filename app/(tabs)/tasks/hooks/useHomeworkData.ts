@@ -173,12 +173,14 @@ export const useHomeworkData = (weeks: number[], alert: any) => {
   }, [weeksKey, fetchWeek]);
 
   const managerRef = useRef(manager);
+  const refreshVersionRef = useRef(manager?.refreshVersion);
   const handleManager = useCallback((updatedManager: AccountManager) => {
     // The subscription is re-established whenever `fetchWeek` changes, and fires
     // straight away with the manager already in hand: only an actually new
-    // manager is worth re-fetching every week for.
-    if (managerRef.current === updatedManager) { return; }
+    // manager or a finished refresh is worth re-fetching every week for.
+    if (managerRef.current === updatedManager && refreshVersionRef.current === updatedManager.refreshVersion) { return; }
     managerRef.current = updatedManager;
+    refreshVersionRef.current = updatedManager.refreshVersion;
     setManager(updatedManager);
     fetchedWeeks.current.clear();
     setLoadError(null);
