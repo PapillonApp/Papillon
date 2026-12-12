@@ -74,6 +74,7 @@ import { Kid } from "./kid";
 export class AccountManager {
   private clients: Record<string, SchoolServicePlugin> = {};
   private failures = new Map<Capabilities, ServiceFailure[]>();
+  refreshVersion = 0;
 
   getFailures(capability: Capabilities): ServiceFailure[] {
     return this.failures.get(capability) ?? [];
@@ -274,6 +275,13 @@ export class AccountManager {
     );
   }
 
+  private async getAccountPeriodsFromCache(): Promise<Period[]> {
+    const cachedPeriods = await getPeriodsFromCache();
+    return cachedPeriods.filter(period =>
+      this.account.services.some(service => service.id === period.createdByAccount)
+    );
+  }
+
   async getGradesPeriods(): Promise<Period[]> {
     return await this.fetchData(
       Capabilities.GRADES,
@@ -281,7 +289,7 @@ export class AccountManager {
         client.getGradesPeriods ? await client.getGradesPeriods() : [],
       {
         multiple: true,
-        fallback: async () => getPeriodsFromCache(),
+        fallback: async () => this.getAccountPeriodsFromCache(),
         saveToCache: async (data: Period[]) => {
           await addPeriodsToDatabase(data);
         },
@@ -318,7 +326,7 @@ export class AccountManager {
         client.getAttendancePeriods ? await client.getAttendancePeriods() : [],
       {
         multiple: true,
-        fallback: async () => getPeriodsFromCache(),
+        fallback: async () => this.getAccountPeriodsFromCache(),
         saveToCache: async (data: Period[]) => {
           await addPeriodsToDatabase(data);
         },
@@ -411,7 +419,7 @@ export class AccountManager {
         multiple: true,
         fallback: async () => getCoursesFromCache([weekNumber], date.getFullYear()),
         saveToCache: async (data: CourseDay[]) => {
-          addCourseDayToDatabase(data);
+          await addCourseDayToDatabase(data);
         },
       }
     );
@@ -695,7 +703,7 @@ export class AccountManager {
           result.status === "fulfilled" ? result.value : []
         );
 
-        if (options?.saveToCache && failures.length === 0) {
+        if (options?.saveToCache && combinedResult.length > 0) {
           await options.saveToCache(combinedResult);
         }
 
@@ -863,6 +871,7 @@ export const initializeAccountManager = async (
     }
 
     await manager.refreshAllAccounts(options);
+    manager.refreshVersion += 1;
     // A newer initialization for another account may have taken over while this
     // one was refreshing; publishing now would hand screens the stale account.
     if (globalManager === manager) {

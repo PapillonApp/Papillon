@@ -1,4 +1,5 @@
 import { Model, Q } from "@nozbe/watermelondb";
+import { addWeeks, differenceInCalendarWeeks, endOfISOWeek, startOfISOWeek } from "date-fns";
 import { useEffect, useState } from "react";
 
 import { Attachment } from "@/services/shared/attachment";
@@ -173,9 +174,12 @@ export async function addHomeworkToDatabase(homeworks: SharedHomework[]) {
       !homeworkIds.includes(dbHomework.homeworkId)
   );
 
-  for (const homework of homeworksToDelete) {
-    await homework.markAsDeleted();
-  }
+  await safeWrite(
+    db,
+    () => db.batch(homeworksToDelete.map(homework => homework.prepareMarkAsDeleted())),
+    10000,
+    "addHomeworkToDatabase"
+  );
 
   for (const hw of homeworks) {
     const oldId = generateId(hw.subject + hw.content + hw.createdByAccount);
@@ -190,9 +194,12 @@ export async function addHomeworkToDatabase(homeworks: SharedHomework[]) {
       .query(Q.where("homeworkId", oldId))
       .fetch();
 
-    for (const oldRecord of oldExisting) {
-      await oldRecord.markAsDeleted();
-    }
+    await safeWrite(
+      db,
+      () => db.batch(oldExisting.map(oldRecord => oldRecord.prepareMarkAsDeleted())),
+      10000,
+      "addHomeworkToDatabase"
+    );
 
     if (existing.length === 0) {
       await safeWrite(
@@ -360,21 +367,18 @@ export async function updateHomeworkIsDone(
   );
 }
 
+const getFirstWeekStart = (year: number) => startOfISOWeek(new Date(year, 0, 4));
+
 export function getDateRangeOfWeek(
   weekNumber: number,
   year = new Date().getFullYear()
 ) {
-  const janFirst = new Date(year, 0, 1);
-  const daysOffset = (weekNumber - 1) * 7;
-  const weekStart = new Date(janFirst.setDate(janFirst.getDate() + daysOffset));
-  const day = weekStart.getDay();
-  const diff = weekStart.getDate() - day + (day <= 4 ? 1 : 8);
-  const start = new Date(weekStart.setDate(diff));
-  const end = new Date(start);
-  end.setDate(start.getDate() + 6);
-  start.setHours(0, 0, 0, 0);
-  end.setHours(23, 59, 59, 999);
-  return { start, end };
+  const start = addWeeks(getFirstWeekStart(year), weekNumber - 1);
+  return { start, end: endOfISOWeek(start) };
+}
+
+export function getWeekRangeFromDate(date: Date) {
+  return { start: startOfISOWeek(date), end: endOfISOWeek(date) };
 }
 
 export function parseJsonArray(s: string): unknown[] {
@@ -387,9 +391,5 @@ export function parseJsonArray(s: string): unknown[] {
 }
 
 export function getWeekNumberFromDate(date: Date): number {
-  const startOfYear = new Date(date.getFullYear(), 0, 1);
-  const days = Math.floor(
-    (date.getTime() - startOfYear.getTime()) / (1000 * 60 * 60 * 24)
-  );
-  return Math.ceil((days + startOfYear.getDay() + 1) / 7);
+  return differenceInCalendarWeeks(date, getFirstWeekStart(date.getFullYear()), { weekStartsOn: 1 }) + 1;
 }

@@ -47,16 +47,20 @@ const HomeScreen = () => {
   const welcomeModalSeen = useSettingsStore(state => state.personalization.welcomeModalSeen);
   const mutateSettings = useSettingsStore(state => state.mutateProperty);
 
+  const needsTransport = account !== undefined && account.transport === undefined;
+  const schoolName = account?.schoolName;
+
   React.useEffect(() => {
     if (accounts.length === 0) {
       router.replace("/(onboarding)/welcome");
-      return;
     }
+  }, [accounts.length, router]);
 
-    if (account && account.transport === undefined) {
-      initializeTransport(account.schoolName);
+  React.useEffect(() => {
+    if (needsTransport) {
+      initializeTransport(schoolName);
     }
-  }, [account, accounts.length, router, initializeTransport]);
+  }, [needsTransport, schoolName, initializeTransport]);
 
   // iOS refuses a modal during a transition: wait for the tabs to be on screen.
   const navigation = useNavigation();
