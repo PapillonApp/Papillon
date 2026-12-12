@@ -142,6 +142,23 @@ function TitleLayer({ offset, pageOffset, pageWidth, labels, slideDistance }: {
   );
 }
 
+function WeekPageSlot({ offset, pageOffset, pageWidth, children }: {
+  offset: SharedValue<number>;
+  pageOffset: number;
+  pageWidth: number;
+  children: React.ReactNode;
+}) {
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateX: pageOffset * pageWidth - offset.value }],
+  }));
+
+  return (
+    <Reanimated.View style={[styles.page, { width: pageWidth }, style]}>
+      {children}
+    </Reanimated.View>
+  );
+}
+
 const TasksView: React.FC = () => {
   const alert = useAlert();
   const { width: screenWidth } = useWindowDimensions();
@@ -201,9 +218,11 @@ const TasksView: React.FC = () => {
   const settledLabels = getWeekLabels(getWeekFromIndex(settledIndex), defaultWeek);
   const weekLabel = settledLabels.relative ?? settledLabels.main;
 
-  // The pager's live position, in pixels away from the origin page. Pages are
-  // laid out at their own fixed offsets and the row is translated by this, so
-  // mounting or dropping a page never disturbs what is on screen.
+  // The pager's live position, in pixels away from the origin page. Every page
+  // sits at the origin and is translated by its own offset minus this, so
+  // mounting or dropping a page never disturbs what is on screen. Moving the
+  // whole row instead would push the page on screen outside the pager's frame,
+  // and Android never hands a touch there to the list's native scroll view.
   const offsetX = useSharedValue(0);
   const gestureStartOffset = useSharedValue(0);
   // How far the finger had already travelled when the pager took over:
@@ -284,10 +303,6 @@ const TasksView: React.FC = () => {
         }),
     [windowWidth, offsetX, gestureStartOffset, activationTranslation, pendingPage, commitPage]
   );
-
-  const rowStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: -offsetX.value }],
-  }));
 
   // Kept referentially stable so the memoized picker is not re-rendered, and
   // its SwiftUI host not re-fed props, on every week crossing.
@@ -394,18 +409,17 @@ const TasksView: React.FC = () => {
 
       <View style={styles.container}>
         <GestureDetector gesture={panGesture}>
-          <Reanimated.View style={[styles.pager, rowStyle]}>
+          <View style={styles.pager}>
             {pageOffsets.map(offset => {
               const index = settledIndex + offset;
               const week = getWeekFromIndex(index);
 
               return (
-                <View
+                <WeekPageSlot
                   key={index}
-                  style={[
-                    styles.page,
-                    { width: windowWidth, left: (index - INITIAL_INDEX) * windowWidth },
-                  ]}
+                  offset={offsetX}
+                  pageOffset={index - INITIAL_INDEX}
+                  pageWidth={windowWidth}
                 >
                   <View style={{ flex: 1, backgroundColor: colors.overground }}>
                     <TasksWeekPage
@@ -422,10 +436,10 @@ const TasksView: React.FC = () => {
                       hasError={hasHomeworkError}
                     />
                   </View>
-                </View>
+                </WeekPageSlot>
               );
             })}
-          </Reanimated.View>
+          </View>
         </GestureDetector>
       </View>
 
@@ -467,6 +481,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 0,
     bottom: 0,
+    left: 0,
   },
   // Fixed size, so the header title view never re-measures when the labels swap
   // or the subtitle comes and goes. Every layer fills this same box.
