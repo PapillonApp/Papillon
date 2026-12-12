@@ -23,7 +23,7 @@ export const initializeTransport = async (address: string | undefined): Promise<
   let schoolAddress: TransportAddress | undefined = undefined;
 
   if (address !== undefined && address !== null && permission.granted) {
-    const geocodes = await Location.geocodeAsync(address);
+    const geocodes = await Location.geocodeAsync(address).catch(() => []);
     if (geocodes.length > 0) {
       const geocode = geocodes[0];
       schoolAddress = {
