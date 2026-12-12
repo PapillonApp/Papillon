@@ -1,11 +1,13 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Link, Stack, useTheme } from 'expo-router';
 import { t } from 'i18next';
+import { ArrowUpDown } from 'lucide-react-native';
 import type { SFSymbol } from 'sf-symbols-typescript';
 
 import { FlatList, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import i18n from '@/utils/i18n';
 import { useLoadErrorAlert } from '@/hooks/useLoadErrorAlert';
+import { useAccountStore } from '@/stores/account';
 import { useSettingsStore } from '@/stores/settings';
 import { allowAllAuthRetries } from '@/services/auth/coordinator';
 import { getGradeDisplayScale, formatScoreForDisplay, formatGradeScoreForDisplay } from '@/utils/grades/scale';
@@ -76,13 +78,22 @@ const GradesView = () => {
   const { subjects, history, averages, isAverageServiceProvided, refresh: refreshGrades, loading: loadingGrades, error: gradesError, failures: gradesFailures } = useGradesData(currentPeriod);
 
   const loading = loadingPeriods || loadingGrades;
-  const failure = gradesFailures[0] ?? periodsFailures[0];
+  const periodServiceId = useAccountStore(state =>
+    state.accounts
+      .find(account => account.id === state.lastUsedAccount)
+      ?.services.find(service => service.id === currentPeriod?.createdByAccount)
+      ?.serviceId
+  );
+  const relevantFailures = (gradesFailures.length > 0 ? gradesFailures : periodsFailures).filter(f =>
+    periodServiceId === undefined || f.service === periodServiceId
+  );
+  const failure = relevantFailures[0];
   const hasError = Boolean(gradesError || periodsError || failure);
 
   useLoadErrorAlert({
     subject: "tes notes",
     error: gradesError ?? periodsError,
-    failures: gradesFailures.length > 0 ? gradesFailures : periodsFailures,
+    failures: relevantFailures,
     hasData: subjects.length > 0,
   });
 
@@ -134,7 +145,7 @@ const GradesView = () => {
     <>
       <Stack.SearchBar
         onChangeText={(e) => setSearchText(e.nativeEvent.text)}
-        placeholder={"Rechercher une matière ou une note..."}
+        placeholder={t('Grades_Search_Placeholder')}
         onFocus={() => setIsSearchbarFocused(true)}
         onBlur={() => setIsSearchbarFocused(false)}
         autoCapitalize="none"
@@ -194,8 +205,8 @@ const GradesView = () => {
       {isAndroid ? (
         <Stack.Toolbar placement="right" asChild>
           <AndroidHeaderMenu
-            icon="Filter"
-            accessibilityLabel="Sort by"
+            icon={<ArrowUpDown size={22} color={String(theme.colors.text)} />}
+            accessibilityLabel={t('Grades_Menu_SortBy')}
             actions={sortings.map(sorting => ({
               id: sorting.value,
               title: sorting.label,
@@ -208,8 +219,8 @@ const GradesView = () => {
       ) : (
         <Stack.Toolbar placement="right">
           <Stack.Toolbar.Menu>
-            <Stack.Toolbar.Icon sf="line.3.horizontal.decrease" />
-            <Stack.Toolbar.Label>Sort by</Stack.Toolbar.Label>
+            <Stack.Toolbar.Icon sf="arrow.up.arrow.down" />
+            <Stack.Toolbar.Label>{t('Grades_Menu_SortBy')}</Stack.Toolbar.Label>
             {sortings.map(sorting => (
               <Stack.Toolbar.MenuAction
                 key={sorting.value}

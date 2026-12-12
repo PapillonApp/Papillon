@@ -172,9 +172,7 @@ export class Pronote implements SchoolServicePlugin {
   }
 
   setHomeworkCompletion(homework: Homework, state?: boolean): Promise<Homework> {
-    return this.withSession(session =>
-      setPronoteHomeworkAsDone(session, homework, state, this.accountId)
-    );
+    return this.withSession(session => setPronoteHomeworkAsDone(session, homework, state));
   }
 
   createMail(subject: string, content: string, recipients: Recipient[]): Promise<Chat> {

@@ -56,11 +56,11 @@ export async function setSkolengoHomeworkAsDone(accountId: string, homework: Hom
     throw error("Invalid Homework Reference")
   }
 
-  const finalStatus = status ?? !homework.isDone;
-  const state = await homework.ref.setCompletion(finalStatus)
+  const state = await homework.ref.setCompletion(status ?? !homework.isDone)
+  let attachments: Attachment[] = []
 
   const homeworkAttachments = await state.getAttachments()
-  const attachments: Attachment[] = homeworkAttachments.map(attachment => ({
+  attachments = homeworkAttachments.map(attachment => ({
     type: AttachmentType.FILE,
     name: attachment.fileName ?? "",
     url: attachment.url,
