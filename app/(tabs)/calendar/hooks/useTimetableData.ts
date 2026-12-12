@@ -4,7 +4,8 @@ import { useTimetable } from '@/database/useTimetable';
 import { useLoadErrorAlert } from '@/hooks/useLoadErrorAlert';
 import { useManagerSubscription } from '@/hooks/useManagerSubscription';
 import { allowAllAuthRetries } from "@/services/auth/coordinator";
-import { type AccountManager, getManager } from "@/services/shared";
+import type { AccountManager } from "@/services/shared";
+import { getManager } from "@/services/shared";
 import { Capabilities, ServiceFailure } from "@/services/shared/types";
 import { useAccountStore } from '@/stores/account';
 import { debug, log } from "@/utils/logger/logger";
@@ -66,7 +67,7 @@ export function useTimetableData(weekNumber: number, currentDate: Date = new Dat
           const targetDate = new Date(safeDate);
           targetDate.setDate(targetDate.getDate() + (week - targetWeekNumber) * 7);
           const year = targetDate.getFullYear();
-          const key = `${lastUsedAccount ?? "none"}:${year}-${week}`;
+          const key = `${year}-${week}`;
           return { week, targetDate, key };
         });
 
@@ -76,14 +77,14 @@ export function useTimetableData(weekNumber: number, currentDate: Date = new Dat
 
         if (toFetch.length > 0) {
           await Promise.all(
-            toFetch.map((c) => manager.getWeeklyTimetable(c.week, c.targetDate))
+            toFetch.map((c) => {
+              return manager.getWeeklyTimetable(c.week, c.targetDate)
+            })
           );
 
           setRefresh(prev => prev + 1);
-          if (manager.hasClients()) {
-            for (const candidate of toFetch) {
-              fetchedWeeks.current.add(candidate.key);
-            }
+          for (const candidate of toFetch) {
+            fetchedWeeks.current.add(candidate.key);
           }
         }
 
@@ -101,7 +102,7 @@ export function useTimetableData(weekNumber: number, currentDate: Date = new Dat
         fetchTimeoutRef.current = null;
       }
     }, 100);
-  }, [lastUsedAccount, manager, safeDate]);
+  }, [manager, safeDate]);
 
   useEffect(() => {
     fetchWeeklyTimetable(weekNumber);
