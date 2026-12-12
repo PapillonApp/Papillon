@@ -1,5 +1,5 @@
 import React, { memo, useMemo } from 'react';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import Reanimated from 'react-native-reanimated';
 
 import { Homework } from "@/services/shared/homework";
@@ -33,8 +33,8 @@ const TaskItem = memo(
     return (
       <Reanimated.View
         style={{ marginBottom: 10 }}
-        entering={animated ? PapillonAppearIn : undefined}
-        exiting={animated ? PapillonAppearOut : undefined}
+        entering={animated && Platform.OS === "ios" ? PapillonAppearIn : undefined}
+        exiting={animated && Platform.OS === "ios" ? PapillonAppearOut : undefined}
       >
         <Link
           href={{

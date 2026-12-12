@@ -49,18 +49,14 @@ export async function fetchPronoteHomeworks(session: SessionHandle, accountId: s
 
 export async function setPronoteHomeworkAsDone(session: SessionHandle, homework: Homework, status?: boolean): Promise<Homework> {
   if (homework.fromCache) {
-    error("You can't set data from cache as done.")
-    return homework;
+    throw error("You can't set data from cache as done.")
   }
 
-  try {
-    await assignmentStatus(session, homework.id, status || !homework.isDone)
-  } catch (err) {
-    error(String(err))
-  }
+  const isDone = status ?? !homework.isDone
+  await assignmentStatus(session, homework.id, isDone)
   return {
     ...homework,
-    isDone: status || !homework.isDone,
-    progress: (status || !homework.isDone) ? 1 : 0
+    isDone,
+    progress: isDone ? 1 : 0
   }
 }

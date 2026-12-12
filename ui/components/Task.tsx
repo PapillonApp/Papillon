@@ -20,6 +20,8 @@ import { t } from 'i18next';
 import { Platform } from 'react-native';
 import { ListTouchable } from '../new/List';
 
+const listLayout = Platform.OS === "ios" ? Animation(LinearTransition, "list") : undefined;
+
 interface TaskProps {
   subject: string;
   emoji: string;
@@ -125,14 +127,14 @@ const Task: React.FC<TaskProps> = React.memo(({
           </Stack>
 
           {/* Content */}
-          <Stack animated layout={Animation(LinearTransition, "list")}>
+          <Stack animated layout={listLayout}>
             <Typography numberOfLines={3} variant='title' weight='medium'>
               {formattedDescription}
             </Typography>
           </Stack>
 
           {/* Bottom */}
-          <Stack animated layout={Animation(LinearTransition, "list")} direction="horizontal" gap={8} hAlign='center'>
+          <Stack animated layout={listLayout} direction="horizontal" gap={8} hAlign='center'>
             <Stack inline flex hAlign='start' vAlign='center'>
               {/* Magic */}
               {magic && (
@@ -155,16 +157,16 @@ const Task: React.FC<TaskProps> = React.memo(({
                 </Dynamic>
               )}
             </Stack>
-            <Stack animated layout={Animation(LinearTransition, "list")} radius={300} inline hAlign='end' vAlign='center' style={{ overflow: Platform.OS === "android" ? "hidden" : undefined }}>
-              <ListTouchable scaleTo={0.8} animated layout={Animation(LinearTransition, "list")} onPress={onToggle}>
+            <Stack animated layout={listLayout} radius={300} inline hAlign='end' vAlign='center' style={{ overflow: Platform.OS === "android" ? "hidden" : undefined }}>
+              <ListTouchable scaleTo={0.8} animated layout={listLayout} onPress={onToggle}>
                 <Stack
                   animated
-                  layout={Animation(LinearTransition, "list")}
+                  layout={listLayout}
                   card
                   backgroundColor={completed ? tintedColor : undefined}>
                   <Stack
                     animated
-                    layout={Animation(LinearTransition, "list")}
+                    layout={listLayout}
                     padding={[completed ? 12 : 8, 8]}
                     direction='horizontal'
                     gap={6}
@@ -178,7 +180,7 @@ const Task: React.FC<TaskProps> = React.memo(({
                     {completed &&
                       <Dynamic animated>
                         <Typography color='#FFF'>
-                          Terminé
+                          {t("Task_Done")}
                         </Typography>
                       </Dynamic>
                     }

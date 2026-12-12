@@ -10,6 +10,7 @@ import { AndroidHeaderMenu } from "@/components/AndroidHeaderItems";
 import ModalOverhead from "@/components/ModalOverhead";
 import { deleteHomeworkFromDatabase, getHomeworkById, updateHomeworkIsDone } from "@/database/useHomework";
 import { getManager } from "@/services/shared";
+import { useAlert } from "@/ui/components/AlertProvider";
 import AnimatedPressable from "@/ui/components/AnimatedPressable";
 import Icon from "@/ui/components/Icon";
 import Stack from "@/ui/components/Stack";
@@ -31,6 +32,7 @@ import { View } from "react-native";
 const Task = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const alert = useAlert();
   const theme = useTheme();
   const colors = theme.colors;
   const [task, setTask] = useState<Homework>();
@@ -83,14 +85,26 @@ const Task = () => {
 
   const setAsDone = async (done: boolean) => {
     if (!task) return;
-    // A custom task has no service to sync its state with.
-    if (!task.custom) {
-      const manager = getManager();
-      await manager?.setHomeworkCompletion(task, done);
-    }
+    try {
+      // A custom task has no service to sync its state with.
+      if (!task.custom) {
+        const manager = getManager();
+        await manager?.setHomeworkCompletion(task, done);
+      }
 
-    await updateHomeworkIsDone(id, done);
-    setIsDone(done);
+      await updateHomeworkIsDone(id, done);
+      setIsDone(done);
+    } catch (err) {
+      alert.showAlert({
+        title: "Une erreur est survenue",
+        message: "Ce devoir n'a pas été mis à jour",
+        description:
+          "Nous n'avons pas réussi à mettre à jour l'état du devoir, si ce devoir est important, merci de te rendre sur l'application officielle de ton établissement afin de définir son état.",
+        color: "#D60046",
+        icon: "AlertTriangle",
+        technical: String(err)
+      });
+    }
   }
 
   const editTask = () => {
