@@ -371,6 +371,10 @@ export function getDateRangeOfWeek(
   return { start, end: endOfISOWeek(start) };
 }
 
+export function getWeekRangeFromDate(date: Date) {
+  return { start: startOfISOWeek(date), end: endOfISOWeek(date) };
+}
+
 export function parseJsonArray(s: string): unknown[] {
   try {
     const result = JSON.parse(s);

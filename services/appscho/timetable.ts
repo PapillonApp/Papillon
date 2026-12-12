@@ -1,5 +1,5 @@
 import { User, getPlanning, Lesson } from "@blockshub/blockscho";
-import { endOfISOWeek, startOfISOWeek } from "date-fns";
+import { getWeekRangeFromDate } from "@/database/useHomework";
 import { Course, CourseDay, CourseType } from "../shared/timetable";
 import { parseADEDescription } from "../local/parsers/ade-parser";
 
@@ -15,8 +15,7 @@ export async function fetchAppschoTimetable(
   instanceId: string,
   _forceRefresh?: boolean
 ): Promise<CourseDay[]> {
-  const start = startOfISOWeek(date);
-  const end = endOfISOWeek(date);
+  const { start, end } = getWeekRangeFromDate(date);
   try {
     const planning = await getPlanning(instanceId, session.token);
     if(!planning || planning.length === 0) {

@@ -1,5 +1,6 @@
-import { endOfISOWeek, startOfISOWeek } from "date-fns";
 import { EventResponse, Multi } from "esup-multi.js";
+
+import { getWeekRangeFromDate } from "@/database/useHomework";
 
 import {
   Course,
@@ -13,8 +14,7 @@ export async function fetchMultiTimetable(
   accountId: string,
   date: Date
 ): Promise<CourseDay[]> {
-  const start = startOfISOWeek(date);
-  const end = endOfISOWeek(date);
+  const { start, end } = getWeekRangeFromDate(date);
   const result: CourseDay[] = [];
 
   const timetable = await session.getSchedules({
