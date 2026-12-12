@@ -7,29 +7,31 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Reanimated, {
   cancelAnimation,
   runOnJS,
-  type SharedValue,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
+  type SharedValue,
 } from 'react-native-reanimated';
 import type { SFSymbol } from 'sf-symbols-typescript';
 
-import { AndroidHeaderButton, AndroidHeaderMenu } from '@/components/AndroidHeaderItems';
 import { TipIds } from '@/constants/Tips';
 import { getDateRangeOfWeek, getWeekNumberFromDate } from '@/database/useHomework';
 import { retireTip } from '@/stores/tips';
 import { useAlert } from "@/ui/components/AlertProvider";
-import MainTabErrorBoundary from '@/ui/components/MainTabErrorBoundary';
 import Tip from '@/ui/components/Tip';
+import MainTabErrorBoundary from '@/ui/components/MainTabErrorBoundary';
 import Typography from '@/ui/new/Typography';
 import { runsIOS26 } from '@/ui/utils/IsLiquidGlass';
 import i18n from '@/utils/i18n';
 
+import { AndroidHeaderButton, AndroidHeaderMenu } from '@/components/AndroidHeaderItems';
+
 import TasksWeekPage from './components/TasksWeekPage';
 import WeekPicker from './components/WeekPicker';
 import { useHomeworkData } from './hooks/useHomeworkData';
-import { type SortMethod, useTaskFilters } from './hooks/useTaskFilters';
+import { useTaskFilters } from './hooks/useTaskFilters';
 import { useWeekSelection } from './hooks/useWeekSelection';
+import type { SortMethod } from './hooks/useTaskFilters';
 
 const isAndroid = Platform.OS === 'android';
 
@@ -82,8 +84,8 @@ const VELOCITY_PROJECTION = 0.12;
 // on a task wait for a gesture that is never coming.
 // Roughly two to one, so a swipe can drift off the horizontal and still page,
 // while anything meant as a scroll gets out well before it pages.
-const PAN_ACTIVATE_X = 20;
-const PAN_FAIL_Y = 12;
+const PAN_ACTIVATE_X = 14;
+const PAN_FAIL_Y = 30;
 
 const getSortings = (): { value: SortMethod; label: string; sf: SFSymbol; papicon: string }[] => [
   { value: 'date', label: t('Tasks_Sorting_Methods_DueDate'), sf: 'calendar', papicon: 'Calendar' },
@@ -140,21 +142,18 @@ function TitleLayer({ offset, pageOffset, pageWidth, labels, slideDistance }: {
   );
 }
 
-function WeekPageSlot({ offsetX, pageOffset, width, children }: {
-  offsetX: SharedValue<number>;
+function WeekPageSlot({ offset, pageOffset, pageWidth, children }: {
+  offset: SharedValue<number>;
   pageOffset: number;
-  width: number;
+  pageWidth: number;
   children: React.ReactNode;
 }) {
-  // Each slot animates its own translateX around left: 0 so the active page's
-  // layout frame stays inside [0, windowWidth] and Android touch dispatch
-  // never rejects touches on off-origin weeks.
   const style = useAnimatedStyle(() => ({
-    transform: [{ translateX: pageOffset * width - offsetX.value }],
-  }), [pageOffset, width]);
+    transform: [{ translateX: pageOffset * pageWidth - offset.value }],
+  }));
 
   return (
-    <Reanimated.View style={[styles.page, { width }, style]}>
+    <Reanimated.View style={[styles.page, { width: pageWidth }, style]}>
       {children}
     </Reanimated.View>
   );
@@ -219,9 +218,11 @@ const TasksView: React.FC = () => {
   const settledLabels = getWeekLabels(getWeekFromIndex(settledIndex), defaultWeek);
   const weekLabel = settledLabels.relative ?? settledLabels.main;
 
-  // The pager's live position, in pixels away from the origin page. Pages are
-  // laid out at their own fixed offsets and the row is translated by this, so
-  // mounting or dropping a page never disturbs what is on screen.
+  // The pager's live position, in pixels away from the origin page. Every page
+  // sits at the origin and is translated by its own offset minus this, so
+  // mounting or dropping a page never disturbs what is on screen. Moving the
+  // whole row instead would push the page on screen outside the pager's frame,
+  // and Android never hands a touch there to the list's native scroll view.
   const offsetX = useSharedValue(0);
   const gestureStartOffset = useSharedValue(0);
   // How far the finger had already travelled when the pager took over:
@@ -408,7 +409,7 @@ const TasksView: React.FC = () => {
 
       <View style={styles.container}>
         <GestureDetector gesture={panGesture}>
-          <Reanimated.View style={styles.pager}>
+          <View style={styles.pager}>
             {pageOffsets.map(offset => {
               const index = settledIndex + offset;
               const week = getWeekFromIndex(index);
@@ -416,9 +417,9 @@ const TasksView: React.FC = () => {
               return (
                 <WeekPageSlot
                   key={index}
-                  offsetX={offsetX}
+                  offset={offsetX}
                   pageOffset={index - INITIAL_INDEX}
-                  width={windowWidth}
+                  pageWidth={windowWidth}
                 >
                   <View style={{ flex: 1, backgroundColor: colors.overground }}>
                     <TasksWeekPage
@@ -438,7 +439,7 @@ const TasksView: React.FC = () => {
                 </WeekPageSlot>
               );
             })}
-          </Reanimated.View>
+          </View>
         </GestureDetector>
       </View>
 
