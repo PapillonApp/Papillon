@@ -145,33 +145,18 @@ export async function getHomeworksFromCache(
   }
 }
 
-export async function addHomeworkToDatabase(
-  homeworks: SharedHomework[],
-  targetWeekNumber?: number,
-  refreshedAccounts?: string[]
-) {
-  const weekNumber =
-    targetWeekNumber ??
-    (homeworks.length > 0
-      ? getWeekNumberFromDate(homeworks[0].dueDate)
-      : undefined);
-
-  if (weekNumber === undefined) {
-    return;
-  }
-
+export async function addHomeworkToDatabase(homeworks: SharedHomework[]) {
   const db = getDatabaseInstance();
+
+  const weekNumber = getWeekNumberFromDate(homeworks[0].dueDate);
   const { start, end } = getDateRangeOfWeek(weekNumber);
-  const dbHomeworks = await db
-    .get<Homework>("homework")
+  const dbHomeworks = await db.get<Homework>("homework")
     .query(Q.where("dueDate", Q.between(start.getTime(), end.getTime())))
     .fetch();
 
   const homeworkIds: string[] = [];
   const refreshedServiceIds = new Set(
-    refreshedAccounts && refreshedAccounts.length > 0
-      ? refreshedAccounts
-      : homeworks.map(homework => homework.createdByAccount)
+    homeworks.map(homework => homework.createdByAccount)
   );
   for (const hw of homeworks) {
     const oldId = generateId(hw.subject + hw.content + hw.createdByAccount);
@@ -185,24 +170,16 @@ export async function addHomeworkToDatabase(
   const homeworksToDelete = dbHomeworks.filter(
     dbHomework =>
       !dbHomework.custom &&
-      (refreshedServiceIds.size > 0
-        ? refreshedServiceIds.has(dbHomework.createdByAccount)
-        : homeworks.length === 0) &&
+      refreshedServiceIds.has(dbHomework.createdByAccount) &&
       !homeworkIds.includes(dbHomework.homeworkId)
   );
 
-  if (homeworksToDelete.length > 0) {
-    await safeWrite(
-      db,
-      async () => {
-        for (const homework of homeworksToDelete) {
-          await homework.markAsDeleted();
-        }
-      },
-      10000,
-      "deleteStaleHomework"
-    );
-  }
+  await safeWrite(
+    db,
+    () => db.batch(homeworksToDelete.map(homework => homework.prepareMarkAsDeleted())),
+    10000,
+    "addHomeworkToDatabase"
+  );
 
   for (const hw of homeworks) {
     const oldId = generateId(hw.subject + hw.content + hw.createdByAccount);
@@ -217,18 +194,12 @@ export async function addHomeworkToDatabase(
       .query(Q.where("homeworkId", oldId))
       .fetch();
 
-    if (oldId !== id && oldExisting.length > 0) {
-      await safeWrite(
-        db,
-        async () => {
-          for (const oldRecord of oldExisting) {
-            await oldRecord.markAsDeleted();
-          }
-        },
-        10000,
-        "deleteOldHomework"
-      );
-    }
+    await safeWrite(
+      db,
+      () => db.batch(oldExisting.map(oldRecord => oldRecord.prepareMarkAsDeleted())),
+      10000,
+      "addHomeworkToDatabase"
+    );
 
     if (existing.length === 0) {
       await safeWrite(

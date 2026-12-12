@@ -1,5 +1,4 @@
-import { useCallback, useState } from 'react';
-
+import { useState, useCallback } from 'react';
 import { Homework } from "@/services/shared/homework";
 import { getSubjectName } from "@/utils/subjects/name";
 
@@ -36,14 +35,13 @@ export const buildHomeworkSections = (
 ): HomeworkSection[] => {
   const uniqueIds = new Set<string>();
   let data = homeworks.filter(hw => {
-    const dedupeKey =
-      hw.id && hw.id !== "undefined"
-        ? `id:${hw.id}`
-        : `fallback:${hw.subject}:${hw.content}:${new Date(hw.dueDate).toDateString()}`;
-    if (uniqueIds.has(dedupeKey)) {
+    if (hw.id) {
+      if (!uniqueIds.has(hw.id)) {
+        uniqueIds.add(hw.id);
+        return true;
+      }
       return false;
     }
-    uniqueIds.add(dedupeKey);
     return true;
   });
 
