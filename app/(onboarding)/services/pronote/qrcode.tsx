@@ -1,5 +1,4 @@
 import { Papicons } from "@getpapillon/papicons";
-import MaskedView from "@react-native-masked-view/masked-view";
 import { useTheme } from "expo-router/react-navigation";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
@@ -17,7 +16,7 @@ import {
 } from "@blockshub/pawnote-lts";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Modal, StyleSheet, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Modal, StyleSheet, TextInput, View } from "react-native";
 import Reanimated, { FadeInUp, FadeOutUp, LinearTransition } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -55,13 +54,11 @@ export default function PronoteLoginWithQR() {
   const deviceName: string = Device.deviceName ?? "Pronote" 
 
   async function loginQR() {
-    setScanned(false);
-    setLoadingModalVisible(true);
-
-    if (QRValidationCode === "" || QRValidationCode.length !== 4) {
-      // Handle error
+    if (!QRData || QRValidationCode.length !== 4) {
       return;
     }
+
+    setLoadingModalVisible(true);
 
     const accountID = uuid();
 
@@ -99,7 +96,9 @@ export default function PronoteLoginWithQR() {
             );
           } else {
             setPendingPronoteChallenge({ session, error, deviceUUID: accountID });
+            setLoadingModalVisible(false);
             router.push("/(onboarding)/services/pronote/challenge");
+            return;
           }
         }
       }
@@ -152,7 +151,9 @@ export default function PronoteLoginWithQR() {
       }, 1000);
     } catch (error) {
       console.error(error);
-      // Handle error
+      setLoadingModalVisible(false);
+      resetScanner();
+      Alert.alert(t("Alert_Auth_Error"), t("ONBOARDING_ALERT_LOGIN_ABORTED"));
     }
   }
 
@@ -172,12 +173,16 @@ export default function PronoteLoginWithQR() {
     setPinModalVisible(true);
   };
 
-  useEffect(() => {
-    if (!pinModalVisible) {
-      setScanned(false);
-      setQRData(null);
-    }
-  }, [pinModalVisible]);
+  const resetScanner = () => {
+    setScanned(false);
+    setQRData(null);
+    setQRValidationCode("");
+  };
+
+  const closePinModal = () => {
+    setPinModalVisible(false);
+    resetScanner();
+  };
 
   const keyboardDidShow = () => setKeyboardOpen(true);
   const keyboardDidHide = () => setKeyboardOpen(false);
@@ -262,9 +267,7 @@ export default function PronoteLoginWithQR() {
         visible={pinModalVisible}
         animationType="slide"
         presentationStyle="pageSheet"
-        onRequestClose={() => {
-          setPinModalVisible(!pinModalVisible);
-        }}
+        onRequestClose={closePinModal}
       >
         <KeyboardAvoidingView
           style={{
@@ -363,6 +366,7 @@ export default function PronoteLoginWithQR() {
           >
             <Button
               title={t("CONFIRM_BTN")}
+              disabled={QRValidationCode.length !== 4}
               onPress={() => {
                 setPinModalVisible(false);
                 loginQR();
@@ -371,9 +375,7 @@ export default function PronoteLoginWithQR() {
             <Button
               title={t("CANCEL_BTN")}
               variant="outline"
-              onPress={() => {
-                setPinModalVisible(false);
-              }}
+              onPress={closePinModal}
             />
           </SafeHorizontalView>
         </KeyboardAvoidingView>
@@ -393,18 +395,8 @@ export default function PronoteLoginWithQR() {
         </Typography>
       </View>
 
-      <MaskedView
-        style={StyleSheet.absoluteFillObject}
-        maskElement={
-          <View style={styles.maskContainer}>
-            <View style={styles.transparentSquare} />
-          </View>
-        }
-      >
-        <View
-          style={styles.maskContainer}
-        />
-        {permission?.granted && (
+      {permission?.granted && (
+        <>
           <CameraView
             facing="back"
             barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
@@ -413,11 +405,17 @@ export default function PronoteLoginWithQR() {
             }
             style={StyleSheet.absoluteFillObject}
           />
-        )}
-        {permission?.granted && (
-          <View style={styles.transparentSquareBorder} />
-        )}
-      </MaskedView>
+          <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
+            <View style={styles.maskTop} />
+            <View style={styles.maskRow}>
+              <View style={styles.mask} />
+              <View style={styles.transparentSquareBorder} />
+              <View style={styles.mask} />
+            </View>
+            <View style={styles.mask} />
+          </View>
+        </>
+      )}
     </SafeAreaView>
   );
 }
@@ -429,23 +427,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "black",
   },
-  maskContainer: {
+  mask: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
     backgroundColor: "rgba(0, 0, 0, 0.3)",
   },
-  transparentSquare: {
-    position: "absolute",
-    width: 300,
+  maskTop: {
+    height: "35%",
+    backgroundColor: "rgba(0, 0, 0, 0.3)",
+  },
+  maskRow: {
     height: 300,
-    backgroundColor: "black",
-    borderWidth: 2,
-    borderColor: "#fff",
-    borderRadius: 30,
-    borderCurve: "continuous",
-    alignSelf: "center",
-    top: "35%",
+    flexDirection: "row",
   },
   backButton: {
     position: 'absolute',
@@ -456,7 +448,6 @@ const styles = StyleSheet.create({
     borderRadius: 100,
   },
   transparentSquareBorder: {
-    position: "absolute",
     width: 300,
     height: 300,
     backgroundColor: "transparent",
@@ -464,8 +455,6 @@ const styles = StyleSheet.create({
     borderColor: "#fff",
     borderRadius: 30,
     borderCurve: "continuous",
-    alignSelf: "center",
-    top: "35%",
   },
 
   explainations: {
