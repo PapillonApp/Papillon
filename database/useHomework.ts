@@ -174,9 +174,12 @@ export async function addHomeworkToDatabase(homeworks: SharedHomework[]) {
       !homeworkIds.includes(dbHomework.homeworkId)
   );
 
-  for (const homework of homeworksToDelete) {
-    await homework.markAsDeleted();
-  }
+  await safeWrite(
+    db,
+    () => db.batch(homeworksToDelete.map(homework => homework.prepareMarkAsDeleted())),
+    10000,
+    "addHomeworkToDatabase"
+  );
 
   for (const hw of homeworks) {
     const oldId = generateId(hw.subject + hw.content + hw.createdByAccount);
@@ -191,9 +194,12 @@ export async function addHomeworkToDatabase(homeworks: SharedHomework[]) {
       .query(Q.where("homeworkId", oldId))
       .fetch();
 
-    for (const oldRecord of oldExisting) {
-      await oldRecord.markAsDeleted();
-    }
+    await safeWrite(
+      db,
+      () => db.batch(oldExisting.map(oldRecord => oldRecord.prepareMarkAsDeleted())),
+      10000,
+      "addHomeworkToDatabase"
+    );
 
     if (existing.length === 0) {
       await safeWrite(
