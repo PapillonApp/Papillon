@@ -1,5 +1,4 @@
 import React, { memo, useMemo } from 'react';
-import { StyleSheet } from 'react-native';
 import Reanimated from 'react-native-reanimated';
 
 import { Homework } from "@/services/shared/homework";
@@ -43,19 +42,22 @@ const TaskItem = memo(
           }}
           asChild
         >
-          <Task
-            subject={getSubjectName(item.subject)}
-            emoji={getSubjectEmoji(item.subject)}
-            title={""}
-            color={getSubjectColor(item.subject)}
-            description={item.content}
-            date={new Date(item.dueDate)}
-            completed={item.isDone}
-            hasAttachments={item.attachments.length > 0}
-            isCustom={item.custom}
-            magic={magic}
-            onToggle={() => setAsDone(item, !item.isDone)}
-          />
+          <Link.Preview />
+          <Link.Trigger>
+            <Task
+              subject={getSubjectName(item.subject)}
+              emoji={getSubjectEmoji(item.subject)}
+              title={""}
+              color={getSubjectColor(item.subject)}
+              description={item.content}
+              date={new Date(item.dueDate)}
+              completed={item.isDone}
+              hasAttachments={item.attachments.length > 0}
+              isCustom={item.custom}
+              magic={magic}
+              onToggle={() => setAsDone(item, !item.isDone)}
+            />
+          </Link.Trigger>
         </Link>
       </Reanimated.View>
     );

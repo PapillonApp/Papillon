@@ -167,26 +167,32 @@ export const CalendarDay = React.memo(({ dayDate, width, courses, isRefreshing, 
           return (
             <SafeHorizontalView base={12}>
               <Link
-                href={{ pathname: "/(modals)/course/[id]", params: { id: getCourseRouteId(item) } }}
+                href={{
+                  pathname: "/(modals)/course/[id]",
+                  params: { id: getCourseRouteId(item) },
+                }}
                 asChild
               >
-                <Course
-                  id={item.id}
-                  name={getSubjectName(item.subject)}
-                  teacher={item.teacher}
-                  room={item.room}
-                  color={getSubjectColor(item.subject) || Colors[0]}
-                  status={{
-                    label: item.customStatus
-                      ? item.customStatus
-                      : getStatusText(item.status),
-                    canceled: item.status === CourseStatus.CANCELED,
-                  }}
-                  variant="primary"
-                  start={Math.floor(item.from.getTime() / 1000)}
-                  end={Math.floor(item.to.getTime() / 1000)}
-                  readonly={!!item.createdByAccount}
-                />
+                <Link.Preview />
+                <Link.Trigger>
+                  <Course
+                    id={item.id}
+                    name={getSubjectName(item.subject)}
+                    teacher={item.teacher}
+                    room={item.room}
+                    color={getSubjectColor(item.subject) || Colors[0]}
+                    status={{
+                      label: item.customStatus
+                        ? item.customStatus
+                        : getStatusText(item.status),
+                      canceled: item.status === CourseStatus.CANCELED,
+                    }}
+                    variant="primary"
+                    start={Math.floor(item.from.getTime() / 1000)}
+                    end={Math.floor(item.to.getTime() / 1000)}
+                    readonly={!!item.createdByAccount}
+                  />
+                </Link.Trigger>
               </Link>
             </SafeHorizontalView>
           );

@@ -3,7 +3,7 @@ import { Link, Stack, useTheme } from 'expo-router';
 import { t } from 'i18next';
 import type { SFSymbol } from 'sf-symbols-typescript';
 
-import { FlatList, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { FlatList, Platform, Pressable, RefreshControl, StyleSheet, View, useWindowDimensions } from 'react-native';
 import i18n from '@/utils/i18n';
 import { useLoadErrorAlert } from '@/hooks/useLoadErrorAlert';
 import { useSettingsStore } from '@/stores/settings';
@@ -287,72 +287,142 @@ const GradesView = () => {
             const subjectAverage = formatGradeScoreForDisplay(subject.studentAverage, subject.outOf, displayScale);
 
             return (
-            <List.Section key={subject.id} id={subject.id}>
-              <List.SectionTitle id={`${subject.id}-title`}>
-                <Link href={{ pathname: "/(tabs)/grades/subject/[id]", params: { id: subject.id, period: currentPeriod?.id } }} asChild>
-                <Pressable style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 2 }}>
-                  <Typography variant="h4" style={{ marginTop: 0 }} inset>{getSubjectEmoji(subject.name)}</Typography>
-
-                  <Typography style={{ flex: 1 }} variant="title" numberOfLines={1} weight='semibold' color="textPrimary">
-                    {getSubjectName(subject.name)}
-                  </Typography>
-
-                  <View style={{ alignItems: 'flex-end', flexDirection: 'row', gap: 1 }}>
-                    <Typography variant="h5" weight='semibold' color="textSecondary">
-                      {subjectAverage.value}
-                    </Typography>
-                    {subjectAverage.denominator !== '' && (
-                      <Typography variant="caption" color="textSecondary">
-                        {subjectAverage.denominator}
-                      </Typography>
-                    )}
-                  </View>
-                </Pressable>
-                </Link>
-              </List.SectionTitle>
-
-              {(subject.grades ?? []).map((grade: Grade) => {
-                const score = grade.studentScore;
-                const isUsable = score && !score.disabled && typeof score.value === 'number';
-                const formattedScore = isUsable
-                  ? formatScoreForDisplay(score!.value, grade.outOf?.value ?? 20, displayScale)
-                  : undefined;
-
-                return (
-                  <List.Item
-                    key={grade.id}
-                    id={grade.id}
-                    href={{ pathname: "/(tabs)/grades/[id]", params: { id: grade.id } }}
+              <List.Section key={subject.id} id={subject.id}>
+                <List.SectionTitle id={`${subject.id}-title`}>
+                  <Link
+                    href={{
+                      pathname: "/(tabs)/grades/subject/[id]",
+                      params: { id: subject.id, period: currentPeriod?.id },
+                    }}
+                    asChild
                   >
-                    <View style={{ flex: 1, flexDirection: 'column', gap: 1 }}>
-                      <Typography numberOfLines={1} weight='semibold' variant="title">{grade.description || t("Grade_NoDescription", { subject: getSubjectName(subject.name) })}</Typography>
-                      {grade.givenAt && (
-                        <Typography numberOfLines={1} variant="subtitle" color="textSecondary">
-                          {grade.givenAt.toLocaleDateString(i18n.language, {
-                            day: 'numeric',
-                            month: 'long',
-                            year: 'numeric',
-                          })}
+                    <Link.Preview />
+                    <Link.Trigger>
+                      <Pressable
+                        style={{
+                          flex: 1,
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 10,
+                          paddingVertical: 2,
+                        }}
+                      >
+                        <Typography variant="h4" style={{ marginTop: 0 }} inset>
+                          {getSubjectEmoji(subject.name)}
                         </Typography>
-                      )}
-                    </View>
 
-                    <List.Trailing>
-                      <View style={{ alignItems: 'flex-end', flexDirection: 'row', gap: 1 }}>
-                        <Typography weight='semibold' variant="h4">
-                          {formattedScore ? formattedScore.value.toFixed(2) : (score?.status ?? 'N/A')}
+                        <Typography
+                          style={{ flex: 1 }}
+                          variant="title"
+                          numberOfLines={1}
+                          weight="semibold"
+                          color="textPrimary"
+                        >
+                          {getSubjectName(subject.name)}
                         </Typography>
-                        {formattedScore && formattedScore.denominator && (
-                          <Typography variant="subtitle" color="textSecondary">
-                            {formattedScore.denominator}
+
+                        <View
+                          style={{
+                            alignItems: "flex-end",
+                            flexDirection: "row",
+                            gap: 1,
+                          }}
+                        >
+                          <Typography
+                            variant="h5"
+                            weight="semibold"
+                            color="textSecondary"
+                          >
+                            {subjectAverage.value}
+                          </Typography>
+                          {subjectAverage.denominator !== "" && (
+                            <Typography variant="caption" color="textSecondary">
+                              {subjectAverage.denominator}
+                            </Typography>
+                          )}
+                        </View>
+                      </Pressable>
+                    </Link.Trigger>
+                  </Link>
+                </List.SectionTitle>
+
+                {(subject.grades ?? []).map((grade: Grade) => {
+                  const score = grade.studentScore;
+                  const isUsable =
+                    score && !score.disabled && typeof score.value === "number";
+                  const formattedScore = isUsable
+                    ? formatScoreForDisplay(
+                        score!.value,
+                        grade.outOf?.value ?? 20,
+                        displayScale
+                      )
+                    : undefined;
+
+                  return (
+                    <List.Item
+                      key={grade.id}
+                      id={grade.id}
+                      href={{
+                        pathname: "/(tabs)/grades/[id]",
+                        params: { id: grade.id },
+                      }}
+                      preview
+                    >
+                      <View
+                        style={{ flex: 1, flexDirection: "column", gap: 1 }}
+                      >
+                        <Typography
+                          numberOfLines={1}
+                          weight="semibold"
+                          variant="title"
+                        >
+                          {grade.description ||
+                            t("Grade_NoDescription", {
+                              subject: getSubjectName(subject.name),
+                            })}
+                        </Typography>
+                        {grade.givenAt && (
+                          <Typography
+                            numberOfLines={1}
+                            variant="subtitle"
+                            color="textSecondary"
+                          >
+                            {grade.givenAt.toLocaleDateString(i18n.language, {
+                              day: "numeric",
+                              month: "long",
+                              year: "numeric",
+                            })}
                           </Typography>
                         )}
                       </View>
-                    </List.Trailing>
-                  </List.Item>
-                );
-              })}
-            </List.Section>
+
+                      <List.Trailing>
+                        <View
+                          style={{
+                            alignItems: "flex-end",
+                            flexDirection: "row",
+                            gap: 1,
+                          }}
+                        >
+                          <Typography weight="semibold" variant="h4">
+                            {formattedScore
+                              ? formattedScore.value.toFixed(2)
+                              : (score?.status ?? "N/A")}
+                          </Typography>
+                          {formattedScore && formattedScore.denominator && (
+                            <Typography
+                              variant="subtitle"
+                              color="textSecondary"
+                            >
+                              {formattedScore.denominator}
+                            </Typography>
+                          )}
+                        </View>
+                      </List.Trailing>
+                    </List.Item>
+                  );
+                })}
+              </List.Section>
             );
           })}
         </List>
