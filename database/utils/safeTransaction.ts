@@ -9,24 +9,16 @@ export async function safeWrite<T>(
   operationName: string = 'unnamed'
 ): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let startTimer: () => void = () => {};
-  const timeoutPromise = new Promise<never>((_, reject) => {
-    startTimer = () => {
-      timer = setTimeout(() => {
-        reject(new Error(`🍉 Database write operation "${operationName}" timed out after ${timeoutMs}ms`));
-      }, timeoutMs);
-    };
-  });
 
   try {
-    const result = await Promise.race([
+    return await new Promise<T>((resolve, reject) => {
       database.write(() => {
-        startTimer();
+        timer = setTimeout(() => {
+          reject(new Error(`🍉 Database write operation "${operationName}" timed out after ${timeoutMs}ms`));
+        }, timeoutMs);
         return operation();
-      }),
-      timeoutPromise
-    ]);
-    return result;
+      }).then(resolve, reject);
+    });
   } catch (err) {
     error(`🍉 Failed safe write operation "${operationName}": ${String(err)}`);
     throw err;
