@@ -289,6 +289,13 @@ export class AccountManager {
     );
   }
 
+  private async getAccountPeriodsFromCache(): Promise<Period[]> {
+    const cachedPeriods = await getPeriodsFromCache();
+    return cachedPeriods.filter(period =>
+      this.account.services.some(service => service.id === period.createdByAccount)
+    );
+  }
+
   async getGradesPeriods(): Promise<Period[]> {
     return await this.fetchData(
       Capabilities.GRADES,
@@ -296,7 +303,7 @@ export class AccountManager {
         client.getGradesPeriods ? await client.getGradesPeriods() : [],
       {
         multiple: true,
-        fallback: async () => getPeriodsFromCache(),
+        fallback: async () => this.getAccountPeriodsFromCache(),
         saveToCache: async (data: Period[]) => {
           await addPeriodsToDatabase(data);
         },
@@ -333,7 +340,7 @@ export class AccountManager {
         client.getAttendancePeriods ? await client.getAttendancePeriods() : [],
       {
         multiple: true,
-        fallback: async () => getPeriodsFromCache(),
+        fallback: async () => this.getAccountPeriodsFromCache(),
         saveToCache: async (data: Period[]) => {
           await addPeriodsToDatabase(data);
         },
@@ -710,7 +717,7 @@ export class AccountManager {
           result.status === "fulfilled" ? result.value : []
         );
 
-        if (options?.saveToCache && failures.length === 0) {
+        if (options?.saveToCache && combinedResult.length > 0) {
           await options.saveToCache(combinedResult);
         }
 

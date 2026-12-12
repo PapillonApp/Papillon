@@ -47,6 +47,18 @@ export async function addBalancesToDatabase(balances: SharedBalance[]) {
           })
         })
       }, 10000, 'addBalancesToDatabase')
+    } else {
+      await safeWrite(db, async () => {
+        await existing[0].update((record: Model) => {
+          Object.assign(record as Balance, {
+            currency: balance.currency,
+            amount: balance.amount,
+            lunchRemaining: balance.lunchRemaining,
+            lunchPrice: balance.lunchPrice,
+            label: balance.label
+          })
+        })
+      }, 10000, 'addBalancesToDatabase')
     }
   }
 }
