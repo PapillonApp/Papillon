@@ -23,7 +23,15 @@ const DEVMODE_SUBSCREENS = [
   { name: "(dev)/network", title: "Requêtes réseau" },
   { name: "(dev)/papillonkit", title: "PapillonKit" },
   { name: "(dev)/papillonkit-tests", title: "Tests PapillonKit" },
-  { name: "(dev)/magic", title: "Papillon Magic+" },
+  { name: "(dev)/magic", title: "Cerveau Magic" },
+  { name: "(dev)/magic-runs", title: "Analyses Magic" },
+  { name: "(dev)/magic-calls", title: "Appels au modèle" },
+  { name: "(dev)/magic-explorer", title: "Explorateur Magic" },
+  { name: "(dev)/magic-graph", title: "Graphe Magic" },
+  { name: "(dev)/magic-node", title: "Nœud" },
+  { name: "(dev)/magic-search", title: "Recherche Magic" },
+  { name: "(dev)/magic-plan", title: "Plan de révision" },
+  { name: "(dev)/magic-playground", title: "Bac à sable IA" },
 ];
 
 function RootNavigatorContent() {

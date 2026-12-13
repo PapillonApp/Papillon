@@ -18,7 +18,6 @@ import { useAccountStore } from "@/stores/account";
 import { Services } from "@/stores/account/types";
 import { useLogStore, useNetworkStore } from "@/stores/logs";
 import { LogType } from "@/stores/logs/types";
-import { useMagicStore } from "@/stores/magic";
 import { useSettingsStore } from "@/stores/settings";
 import { useTipsStore } from "@/stores/tips";
 import Icon from "@/ui/components/Icon";
@@ -27,7 +26,6 @@ import Typography from "@/ui/new/Typography";
 import { confirmDestructive, useDevAction } from "@/utils/devmode/actions";
 import { fillStoreFromServices } from "@/utils/devmode/fillStore";
 import { warn } from "@/utils/logger/logger";
-import { MAGIC_AVAILABLE } from "@/utils/magic/tflite";
 import { getServiceName } from "@/utils/services/helper";
 import { initializeTransport } from "@/utils/transport";
 
@@ -48,7 +46,6 @@ export default function DevMode() {
     Array.from(state.hosts.values()).reduce((total, host) => total + host.requests.length, 0)
   );
   const hostCount = useNetworkStore(state => state.hosts.size);
-  const magicCount = useMagicStore(state => state.processHomeworks.length);
   const forceAllTips = useTipsStore(state => state.forceAll);
   const liveActivityTestMode = useSettingsStore(
     state => state.personalization.liveActivityTestMode ?? false
@@ -338,19 +335,19 @@ export default function DevMode() {
               </List.Trailing>
             </List.Item>
           ) : null}
-          {MAGIC_AVAILABLE ? (
+          {Platform.OS === "ios" ? (
             <List.Item href="/(dev)/magic">
               <List.Leading>
                 <Icon>
                   <Papicons name="Sparkles" />
                 </Icon>
               </List.Leading>
-              <Typography variant="action">Papillon Magic+</Typography>
+              <Typography variant="action">Cerveau Magic</Typography>
               <Typography variant="body2" color="textSecondary">
-                Modèle de classement des devoirs
+                Index, graphe et analyses sur l'appareil
               </Typography>
               <List.Trailing>
-                <Disclosure value={magicCount > 0 ? plural(magicCount, "devoir") : undefined} />
+                <Disclosure />
               </List.Trailing>
             </List.Item>
           ) : null}
