@@ -249,12 +249,12 @@ export async function runBatch<T extends SourceType>(
     promptChars: prompt.length + instructions.length,
     durationMs: Date.now() - startedAt,
     ok: true,
-    returned: result.items?.length ?? 0,
+    returned: Array.isArray(result?.items) ? result.items.length : 0,
     ...(context.keepTranscript ? { prompt, response: JSON.stringify(result).slice(0, 4000) } : {}),
   });
 
   const facts = new Map<string, FactsBySource[T]>();
-  for (const raw of result.items ?? []) {
+  for (const raw of objects(result?.items)) {
     const entry = batch[int(raw.index, 1, batch.length, 0) - 1];
     if (entry && !facts.has(entry.nodeKey)) {
       facts.set(entry.nodeKey, spec.sanitize(raw, entry));

@@ -22,7 +22,7 @@ export class ForceLayout {
     const next = random(seed);
     const index = new Map(nodes.map((node, i) => [node.id, i]));
     this.ids = nodes.map(node => node.id);
-    this.masses = nodes.map(node => node.mass ?? 1);
+    this.masses = nodes.map(node => (node.mass !== undefined && node.mass > 0 ? node.mass : 1));
     this.links = edges.flatMap(edge => {
       const a = index.get(edge.from);
       const b = index.get(edge.to);

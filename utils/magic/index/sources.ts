@@ -43,14 +43,16 @@ const item = <T extends SourceType>(
 ): SourceItem<T> => {
   const text = fields.text.slice(0, MAX_TEXT);
   const { hashOf, ...rest } = fields;
+  const date = fields.date && Number.isFinite(fields.date.getTime()) ? fields.date : undefined;
   return {
     ...rest,
+    date,
     text,
     sourceType,
     sourceId,
     nodeKey: nodeKeyOf(sourceType, sourceId),
     subjectKey: subjectKeyOf(fields.subject),
-    contentHash: generateId(`${sourceType}|${fields.subject ?? ""}|${fields.date?.getTime() ?? ""}|${hashOf ?? text}`),
+    contentHash: generateId(`${sourceType}|${fields.subject ?? ""}|${date?.getTime() ?? ""}|${hashOf ?? text}`),
   };
 };
 

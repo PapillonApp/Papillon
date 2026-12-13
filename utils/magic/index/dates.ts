@@ -37,12 +37,20 @@ const strip = (text: string) =>
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase();
 
-const closestYear = (month: number, day: number, reference: Date): Date => {
-  const candidates = [-1, 0, 1].map(offset => new Date(reference.getFullYear() + offset, month, day));
-  return candidates.reduce((best, candidate) =>
-    Math.abs(candidate.getTime() - reference.getTime()) < Math.abs(best.getTime() - reference.getTime()) ? candidate : best
-  );
+const existing = (year: number, month: number, day: number): Date | undefined => {
+  const date = new Date(year, month, day);
+  return date.getMonth() === month && date.getDate() === day ? date : undefined;
 };
+
+const closestYear = (month: number, day: number, reference: Date): Date | undefined =>
+  [-1, 0, 1]
+    .map(offset => existing(reference.getFullYear() + offset, month, day))
+    .filter((candidate): candidate is Date => candidate !== undefined)
+    .reduce<Date | undefined>(
+      (best, candidate) =>
+        !best || Math.abs(candidate.getTime() - reference.getTime()) < Math.abs(best.getTime() - reference.getTime()) ? candidate : best,
+      undefined
+    );
 
 export function parseFrenchDate(text: string | undefined, reference: Date): Date | undefined {
   if (!text) {
@@ -57,7 +65,7 @@ export function parseFrenchDate(text: string | undefined, reference: Date): Date
     if (day >= 1 && day <= 31 && month >= 0 && month <= 11) {
       if (numeric[3]) {
         const year = Number(numeric[3]) < 100 ? 2000 + Number(numeric[3]) : Number(numeric[3]);
-        return new Date(year, month, day);
+        return existing(year, month, day);
       }
       return closestYear(month, day, reference);
     }
@@ -68,7 +76,7 @@ export function parseFrenchDate(text: string | undefined, reference: Date): Date
     const day = Number(written[1]);
     const month = MONTHS.indexOf(written[2]);
     if (written[3]) {
-      return new Date(Number(written[3]), month, day);
+      return existing(Number(written[3]), month, day);
     }
     return closestYear(month, day, reference);
   }
