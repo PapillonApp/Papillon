@@ -5,6 +5,23 @@ import { normalize } from "../text";
 import { ACTION_TYPES, ActionType, BagThing, FactsBySource, MagicAction, Quoted, SourceItem, SourceType } from "../types";
 
 export const PROMPT_BUDGET = 6000;
+export const MODEL_TIMEOUT_MS = 45_000;
+
+export function withModelTimeout<T>(task: Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`Le modèle n'a pas répondu après ${MODEL_TIMEOUT_MS / 1000} s`)), MODEL_TIMEOUT_MS);
+    task.then(
+      value => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      reason => {
+        clearTimeout(timer);
+        reject(reason);
+      }
+    );
+  });
+}
 
 export const BASE_INSTRUCTIONS = [
   "Tu analyses les données scolaires d'un élève français, entièrement sur son téléphone.",
@@ -227,11 +244,13 @@ export async function runBatch<T extends SourceType>(
   const startedAt = Date.now();
   let result: { items: Record<string, unknown>[] };
   try {
-    result = await PapillonKit.intelligence.generateObject<{ items: Record<string, unknown>[] }>(prompt, {
-      instructions,
-      schema,
-      temperature: 0,
-    });
+    result = await withModelTimeout(
+      PapillonKit.intelligence.generateObject<{ items: Record<string, unknown>[] }>(prompt, {
+        instructions,
+        schema,
+        temperature: 0,
+      })
+    );
   } catch (e) {
     context.record?.({
       items: batch.length,

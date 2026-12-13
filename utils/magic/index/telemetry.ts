@@ -1,6 +1,6 @@
 import { createMMKV } from "react-native-mmkv";
 
-import type { MagicRunReason } from "@/stores/magicIndex";
+import type { MagicCollectStep, MagicRunReason } from "@/stores/magicIndex";
 
 import type { SourceType } from "./types";
 
@@ -53,6 +53,7 @@ export type RunReport = {
   id: string;
   startedAt: number;
   reason?: MagicRunReason;
+  backfill?: { step: MagicCollectStep; label: string; ms: number; ok: boolean; error?: string }[];
   finishedAt?: number;
   durationMs?: number;
   refresh?: string;

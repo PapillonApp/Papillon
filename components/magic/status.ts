@@ -1,12 +1,17 @@
 import { t } from "i18next";
 
-import type { MagicIndexPhase } from "@/stores/magicIndex";
+import type { MagicCollectStep, MagicIndexPhase } from "@/stores/magicIndex";
 import type { MagicProgress } from "@/utils/magic/progress";
 
-export function statusTitle(phase: MagicIndexPhase, progress: MagicProgress): string {
+export type MagicCollect = { step: MagicCollectStep; done: number; total: number };
+
+export const collectCount = (collect?: MagicCollect) =>
+  collect ? t("Magic_Status_Collect_Count", { done: collect.done + 1, total: collect.total }) : undefined;
+
+export function statusTitle(phase: MagicIndexPhase, progress: MagicProgress, collect?: MagicCollect): string {
   switch (phase) {
     case "collecting":
-      return t("Magic_Status_Collecting");
+      return collect ? t(`Magic_Status_Collect_${collect.step}`) : t("Magic_Status_Collecting");
     case "analyzing":
       return progress.current
         ? t("Magic_Status_Analyzing", { what: t(`Magic_Status_Type_${progress.current}`) })

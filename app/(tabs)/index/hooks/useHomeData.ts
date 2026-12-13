@@ -14,7 +14,7 @@ import { useSettingsStore } from '@/stores/settings';
 import { useAlert } from '@/ui/components/AlertProvider';
 import { getCurrentPeriod } from '@/utils/grades/helper/period';
 import { debug, warn } from '@/utils/logger/logger';
-import { scheduleMagicIndex, shouldShowMagicSetup } from '@/utils/magic/index/queue';
+import { indexAfterSync } from '@/utils/magic/index/queue';
 import { setPendingPronoteChallenge } from '@/utils/pronote/challenge';
 import { useAccountStore } from '@/stores/account';
 import { getServiceName } from '@/utils/services/helper';
@@ -36,6 +36,7 @@ export const useHomeData = () => {
   const lastUsedAccount = useAccountStore(state => state.lastUsedAccount);
   const removeAccount = useAccountStore(state => state.removeAccount);
   const [syncing, setSyncing] = useState(false);
+  const [, setSyncCount] = useState(0);
 
   const fetchEDT = useCallback(async () => {
     const manager = getManager();
@@ -107,9 +108,8 @@ export const useHomeData = () => {
 
       await Promise.all([fetchEDT(), fetchGrades()]);
       lastHomeSync.set(lastUsedAccount, Date.now());
-      if (!shouldShowMagicSetup(lastUsedAccount)) {
-        scheduleMagicIndex(1500, { refresh: "light", reason: "sync" });
-      }
+      setSyncCount(count => count + 1);
+      indexAfterSync(lastUsedAccount);
 
       if (settingsstore.showAlertAtLogin) {
         alert.showAlert({
@@ -245,5 +245,5 @@ export const useHomeData = () => {
 
   const refresh = useCallback(() => initialize(true), [initialize]);
 
-  return { syncing, refresh };
+  return { syncing, synced: lastHomeSync.has(lastUsedAccount), refresh };
 };

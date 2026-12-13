@@ -51,6 +51,7 @@ const HomeScreen = () => {
   const router = useRouter();
   const welcomeModalSeen = useSettingsStore(state => state.personalization.welcomeModalSeen);
   const mutateSettings = useSettingsStore(state => state.mutateProperty);
+  const { syncing, synced: homeSynced, refresh } = useHomeData();
 
   const needsTransport = account !== undefined && account.transport === undefined;
   const schoolName = account?.schoolName;
@@ -121,9 +122,12 @@ const HomeScreen = () => {
         return;
       }
 
+      if (!homeSynced) {
+        return;
+      }
       if (shouldShowMagicSetup(account.id)) {
         router.navigate("/(modals)/magic-setup");
-      } else if (Platform.OS === "ios") {
+      } else {
         ensureMagicIndex(account.id);
       }
     })();
@@ -131,9 +135,8 @@ const HomeScreen = () => {
     return () => {
       cancelled = true;
     };
-  }, [focused, tabsAppeared, account, welcomeModalSeen, mutateSettings, router]);
+  }, [focused, tabsAppeared, account, welcomeModalSeen, homeSynced, mutateSettings, router]);
 
-  const { syncing, refresh } = useHomeData();
   const { courses } = useTimetableWidgetData();
   const timetableTitle = useTimetableWidgetTitle(courses);
 

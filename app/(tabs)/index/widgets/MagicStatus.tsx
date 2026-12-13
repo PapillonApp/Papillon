@@ -3,22 +3,27 @@ import { t } from "i18next";
 import React from "react";
 import { View } from "react-native";
 
-import { remainingText, statusTitle } from "@/components/magic/status";
+import { collectCount, remainingText, statusTitle } from "@/components/magic/status";
 import { useMagicStatus } from "@/components/magic/useMagicStatus";
 import Stack from "@/ui/components/Stack";
 import Typography from "@/ui/components/Typography";
 
 const MagicStatusWidget = () => {
   const { colors } = useTheme();
-  const { phase, progress } = useMagicStatus();
+  const { phase, progress, collect } = useMagicStatus();
   const remaining = remainingText(phase, progress);
-  const count = progress.total > 0 && phase === "analyzing" ? t("Magic_Status_Count", { done: progress.done, total: progress.total }) : undefined;
+  const count =
+    phase === "collecting"
+      ? collectCount(collect)
+      : progress.total > 0 && phase === "analyzing"
+        ? t("Magic_Status_Count", { done: progress.done, total: progress.total })
+        : undefined;
   const failed = phase === "error";
 
   return (
     <Stack padding={16} gap={8} style={{ width: "100%", paddingTop: 4 }}>
       <Typography variant="title" color="text">
-        {statusTitle(phase, progress)}
+        {statusTitle(phase, progress, collect)}
       </Typography>
       {failed ? null : (
         <View

@@ -5,7 +5,7 @@ import React, { useMemo } from "react";
 import { View } from "react-native";
 
 import { Bar, devRow } from "@/components/magic-dev/shared";
-import { remainingText, statusTitle } from "@/components/magic/status";
+import { collectCount, remainingText, statusTitle } from "@/components/magic/status";
 import { useMagicStatus } from "@/components/magic/useMagicStatus";
 import { useMagicIndexStore } from "@/stores/magicIndex";
 import Icon from "@/ui/components/Icon";
@@ -38,7 +38,7 @@ const paragraph = (key: string, text: string) => (
 export default function MagicStatusScreen() {
   const { colors } = useTheme();
   const muted = String(colors.text) + "88";
-  const { phase, working, progress } = useMagicStatus();
+  const { phase, working, progress, collect } = useMagicStatus();
   const store = useMagicIndexStore();
   const runs = useMemo(() => getRunReports().slice(0, 5), [store.revision]);
   const remaining = remainingText(phase, progress);
@@ -58,7 +58,12 @@ export default function MagicStatusScreen() {
             <List.Label>{t("Magic_Status_Now")}</List.Label>
           </List.SectionTitle>
           <List.Item id="step">
-            <Typography variant="action">{statusTitle(phase, progress)}</Typography>
+            <Typography variant="action">{statusTitle(phase, progress, collect)}</Typography>
+            {phase === "collecting" && collect ? (
+              <Typography variant="body2" color="textSecondary">
+                {collectCount(collect)}
+              </Typography>
+            ) : null}
             {working ? <Bar value={progress.ratio} max={1} /> : null}
             {phase === "error" && store.error ? (
               <Typography variant="body2" color="textSecondary">
@@ -129,7 +134,14 @@ export default function MagicStatusScreen() {
             <List.Item key={run.id} id={run.id}>
               <Typography variant="action">{capitalize(when(run.startedAt))}</Typography>
               <Typography variant="body2" color="textSecondary">
-                {[t(`Magic_Status_Outcome_${run.outcome}`), run.reason ? t(`Magic_Status_Reason_${run.reason}`) : undefined, run.durationMs !== undefined ? duration(run.durationMs) : undefined]
+                {[
+                  t(`Magic_Status_Outcome_${run.outcome}`),
+                  run.reason ? t(`Magic_Status_Reason_${run.reason}`) : undefined,
+                  run.durationMs !== undefined ? duration(run.durationMs) : undefined,
+                  run.backfill?.length
+                    ? t("Magic_Status_Fetched", { ok: run.backfill.filter(item => item.ok).length, total: run.backfill.length })
+                    : undefined,
+                ]
                   .filter(Boolean)
                   .join(" · ")}
               </Typography>

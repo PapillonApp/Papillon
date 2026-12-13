@@ -50,6 +50,14 @@ export default function MagicRuns() {
             <>
               {run.error ? devRow("Erreur", run.error) : null}
               {Object.entries(run.phases).map(([phase, ms]) => devRow(`⏱ ${phase}`, formatMs(ms), undefined, phase))}
+              {(run.backfill ?? []).map((item, index) =>
+                devRow(
+                  `${item.ok ? "Récupéré" : "Échec"} · ${item.label}`,
+                  item.ok ? formatMs(item.ms) : `${formatMs(item.ms)} · ${item.error ?? "erreur"}`,
+                  undefined,
+                  `backfill-${index}`
+                )
+              )}
               {devRow("Éléments collectés", run.items.collected)}
               {devRow("À analyser · supprimés", `${run.items.stale} · ${run.items.removed}`)}
               {Object.entries(run.items.byType).map(([type, stats]) => devRow(`↳ ${type}`, `${stats?.model ?? 0} modèle · ${stats?.rules ?? 0} règles`, undefined, type))}

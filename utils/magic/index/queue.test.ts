@@ -13,6 +13,9 @@ const mockState = {
   accounts: [{ id: "student" }] as { id: string }[],
   homeworks: [] as Record<string, unknown>[],
   snapshotError: undefined as Error | undefined,
+  fetched: [] as string[],
+  connection: "ok" as "ok" | "fails" | "hangs",
+  hangingStep: undefined as string | undefined,
   onGenerate: undefined as undefined | ((prompt: string) => unknown),
   embed: undefined as undefined | ((texts: string[]) => Promise<number[][]>),
   dimension: null as number | null,
@@ -101,7 +104,37 @@ jest.mock("@/database/useMagicIndex", () => ({
     }
   },
 }));
-jest.mock("@/services/shared", () => ({ getManager: () => undefined }));
+jest.mock("@/services/shared", () => {
+  const call = (name: string, value: unknown) => () => {
+    if (mockState.hangingStep === name) {
+      return new Promise(() => {});
+    }
+    mockState.fetched.push(name);
+    return Promise.resolve(value);
+  };
+  const manager = {
+    getWeeklyTimetable: (week: number) => call(`timetable:${week}`, [])(),
+    getHomeworks: (week: number) => call(`homework:${week}`, [])(),
+    getGradesPeriods: call("periods", [{ name: "T1", createdByAccount: "student" }]),
+    getGradesForPeriod: call("grades", {}),
+    getNews: call("news", []),
+    getChats: call("chats", [{ id: "c", date: new Date() }]),
+    getChatMessages: call("messages", []),
+    getAttendancePeriods: call("attendancePeriods", [{ name: "T1", createdByAccount: "student" }]),
+    getAttendanceForPeriod: call("attendance", []),
+  };
+  return {
+    initializeAccountManager: () => {
+      if (mockState.connection === "fails") {
+        return Promise.reject(new Error("Pronote unreachable"));
+      }
+      if (mockState.connection === "hangs") {
+        return new Promise(() => {});
+      }
+      return Promise.resolve(manager);
+    },
+  };
+});
 jest.mock("@/stores/account", () => ({ useAccountStore: { getState: () => ({ accounts: mockState.accounts }) } }));
 jest.mock("@/utils/logger/logger", () => ({ error: () => {}, warn: () => {}, log: () => {} }));
 jest.mock("@/utils/grades/helper/period", () => ({ getCurrentPeriod: (periods: unknown[]) => periods[0] }));
@@ -158,6 +191,9 @@ beforeEach(() => {
     accounts: [{ id: "student" }],
     homeworks: [homework("h1", "Exercice 4 page 42"), homework("h2", "Lire le chapitre 3"), homework("h3", "Apprendre la leçon")],
     snapshotError: undefined,
+    fetched: [],
+    connection: "ok",
+    hangingStep: undefined,
     onGenerate: answerAll,
     embed: undefined,
     dimension: null,
@@ -331,6 +367,87 @@ describe("magic index queue", () => {
     await android.runMagicIndex();
     expect(mockState.entries.size).toBe(0);
     jest.dontMock("react-native");
+  });
+});
+
+describe("fetching before indexing", () => {
+  it("fetches the timetable, homework, grades, news, messages and school life, in that order", async () => {
+    await queue.runMagicIndex({ refresh: "full", reason: "first" });
+    const kinds = mockState.fetched.map(name => name.split(":")[0]);
+    expect(kinds.filter(kind => kind === "timetable")).toHaveLength(8);
+    expect(kinds.filter(kind => kind === "homework")).toHaveLength(11);
+    expect([...new Set(kinds)]).toEqual(["timetable", "homework", "periods", "grades", "news", "chats", "messages", "attendancePeriods", "attendance"]);
+    const [report] = telemetry.getRunReports();
+    expect(report.backfill?.every(step => step.ok)).toBe(true);
+    expect(store.getState().phase).toBe("done");
+  });
+
+  it("only fetches the coming homework and the news on a light refresh", async () => {
+    await queue.runMagicIndex({ refresh: "light", reason: "sync" });
+    expect([...new Set(mockState.fetched.map(name => name.split(":")[0]))]).toEqual(["homework", "news"]);
+    expect(mockState.fetched.filter(name => name.startsWith("homework"))).toHaveLength(3);
+  });
+
+  it("does not call the first index ready when the school cannot be reached", async () => {
+    mockState.connection = "fails";
+    queue.ensureMagicIndex("student");
+    for (let i = 0; i < 5; i++) {
+      await flush();
+    }
+    expect(store.getState().phase).toBe("error");
+    expect(queue.isMagicIndexReady("student")).toBe(false);
+    expect(mockState.entries.size).toBe(0);
+  });
+
+  it("keeps the light refresh going with the cache when offline", async () => {
+    mockState.connection = "fails";
+    await queue.runMagicIndex({ refresh: "light", reason: "sync" });
+    expect(store.getState().phase).toBe("done");
+    expect(mockState.entries.size).toBe(3);
+  });
+
+  it("moves past a request that never answers", async () => {
+    jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate"] });
+    mockState.hangingStep = "news";
+    const run = queue.runMagicIndex({ refresh: "full", reason: "first" });
+    for (let i = 0; i < 40 && store.getState().phase === "collecting"; i++) {
+      await jest.advanceTimersByTimeAsync(5000);
+    }
+    await jest.runOnlyPendingTimersAsync();
+    await run;
+    const failed = telemetry.getRunReports()[0].backfill?.filter(step => !step.ok) ?? [];
+    expect(failed.map(step => step.step)).toEqual(["news"]);
+    expect(mockState.fetched).toContain("attendance");
+    expect(store.getState().phase).toBe("done");
+  });
+
+  it("finishes with the rules when the model never answers", async () => {
+    jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate"] });
+    mockState.homeworks = Array.from({ length: 12 }, (_, index) => homework(`h${index}`, `Exercice ${index}`));
+    let calls = 0;
+    mockState.onGenerate = () => {
+      calls++;
+      return new Promise(() => {});
+    };
+    const run = queue.runMagicIndex();
+    for (let i = 0; i < 40 && store.getState().phase !== "done"; i++) {
+      await jest.advanceTimersByTimeAsync(15_000);
+    }
+    await run;
+    expect(store.getState().phase).toBe("done");
+    expect(calls).toBe(2);
+    expect(mockState.entries.size).toBe(12);
+    expect([...mockState.entries.values()].every(entry => entry.engine === "rules")).toBe(true);
+    expect(telemetry.getRunReports()[0].model.failures).toBe(2);
+  });
+
+  it("shows which step is being fetched", async () => {
+    const seen = new Set<string>();
+    const unsubscribe = store.subscribe(state => state.collect && seen.add(state.collect.step));
+    await queue.runMagicIndex({ refresh: "full", reason: "first" });
+    unsubscribe();
+    expect([...seen]).toEqual(["timetable", "homework", "grades", "news", "messages", "attendance"]);
+    expect(store.getState().collect).toBeUndefined();
   });
 });
 

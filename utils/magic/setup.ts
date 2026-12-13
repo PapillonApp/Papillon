@@ -129,7 +129,13 @@ export function buildSetupSections(snapshot: SourceSnapshot, now: Date): SetupSe
     { id: "message", label: "Magic_Setup_Step_Messages", types: ["message"] as SourceType[], items: messages },
     { id: "life", label: "Magic_Setup_Step_Life", types: ["absence", "punishment", "observation"] as SourceType[], items: life },
   ]
-    .map(section => ({ ...section, items: section.items.filter(item => item.title.length > 0).slice(0, ROWS_PER_SECTION) }))
+    .map(section => ({
+      ...section,
+      items: section.items
+        .filter(item => item.title.length > 0)
+        .filter((item, index, items) => items.findIndex(other => other.title === item.title && other.value === item.value) === index)
+        .slice(0, ROWS_PER_SECTION),
+    }))
     .filter(section => section.items.length > 0);
 }
 

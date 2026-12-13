@@ -16,6 +16,7 @@ import Button from "@/ui/new/Button";
 import { MAGIC_AURORA_SHADER } from "@/ui/shaders/magicAurora";
 import { MAGIC_SCANNER_SHADER } from "@/ui/shaders/magicScanner";
 import { warn } from "@/utils/logger/logger";
+import { collectCount } from "@/components/magic/status";
 import { finishMagicSetup, readSetupSections, SetupSection, startMagicSetup } from "@/utils/magic/setup";
 import { SetupScenario, SIMULATED_SECTIONS } from "@/utils/magic/simulation";
 import { useFont } from "@/utils/theme/fonts";
@@ -208,9 +209,12 @@ const EMPTY_SECTIONS: SetupSection[] = SIMULATED_SECTIONS.map(section => ({ ...s
 const Footnote = ({ phase }: { phase: MagicIndexPhase }) => {
   const engine = useMagicIndexStore(state => state.engine);
   const links = useMagicIndexStore(state => state.links);
+  const collect = useMagicIndexStore(state => state.collect);
 
   const text =
-    phase === "error"
+    phase === "collecting" && collect
+      ? `${t(`Magic_Status_Collect_${collect.step}`)} · ${collectCount(collect)}`
+      : phase === "error"
       ? t("Magic_Setup_Error")
       : phase === "done" && links > 0
         ? t("Magic_Setup_Links", { count: links })

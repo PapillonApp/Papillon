@@ -20,18 +20,18 @@ import {
   writeVectors,
 } from "@/database/useMagicIndex";
 import { getNewsFromCache } from "@/database/useNews";
-import { getManager } from "@/services/shared";
+import { AccountManager, initializeAccountManager } from "@/services/shared";
 import { Attendance } from "@/services/shared/attendance";
 import { Period, PeriodGrades } from "@/services/shared/grade";
 import { useAccountStore } from "@/stores/account";
 import { isExperimentEnabled } from "@/utils/devmode/experiments";
-import { MagicRunReason, useMagicIndexStore } from "@/stores/magicIndex";
+import { MagicCollectStep, MagicRunReason, useMagicIndexStore } from "@/stores/magicIndex";
 import { generateId } from "@/utils/generateId";
 import { getCurrentPeriod } from "@/utils/grades/helper/period";
 import { error, warn } from "@/utils/logger/logger";
 
 import { applyOverrides, SPECS, toEntry } from "./analyzers";
-import { AnalyzerContext, batches, CallRecord, intSchema, isModelReady, runBatch } from "./analyzers/shared";
+import { AnalyzerContext, batches, CallRecord, intSchema, isModelReady, runBatch, withModelTimeout } from "./analyzers/shared";
 import { startOfDay } from "./dates";
 import { canEmbed, embeddingDimension, embedTexts } from "./embeddings";
 import { Ambiguity, buildGraph } from "./linker";
@@ -51,6 +51,8 @@ const meta = createMMKV({ id: "magic-index-meta" });
 let running: Promise<void> | undefined;
 let rerun: { refresh?: RefreshMode; reason?: MagicRunReason } | undefined;
 let cancelled = false;
+let modelFailures = 0;
+const MAX_MODEL_FAILURES = 2;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let lastRun = 0;
 let report: RunReport | undefined;
@@ -60,6 +62,7 @@ const newReport = (options: RunOptions, engine: "model" | "rules", flags: MagicF
   startedAt: Date.now(),
   reason: options.reason ?? "manual",
   refresh: options.refresh,
+  backfill: [],
   engine,
   outcome: "done",
   phases: {},
@@ -153,47 +156,110 @@ export type RefreshMode = "full" | "light";
 
 export type RunOptions = { refresh?: RefreshMode; relinkOnly?: boolean; reason?: MagicRunReason };
 
-async function backfill(now: Date, mode: RefreshMode): Promise<void> {
-  const manager = getManager(true);
-  if (!manager) {
-    return;
-  }
-  const week = getWeekNumberFromDate(now);
-  const tasks: Promise<unknown>[] = [];
-  for (let offset = mode === "full" ? -2 : 0; offset <= (mode === "full" ? 5 : 2); offset++) {
-    tasks.push(manager.getHomeworks(week + offset));
-  }
-  tasks.push(manager.getNews());
-  if (mode === "light") {
-    await Promise.allSettled(tasks);
-    return;
-  }
-  tasks.push(
-    manager.getChats().then(chats =>
-      Promise.all(
-        [...chats]
-          .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-          .slice(0, 10)
-          .map(chat => manager.getChatMessages(chat))
-      )
-    )
-  );
-  tasks.push(
-    manager.getGradesPeriods().then(periods =>
-      Promise.all(currentPeriods(periods).map(period => manager.getGradesForPeriod(period, period.createdByAccount)))
-    )
-  );
-  tasks.push(
-    manager.getAttendancePeriods().then(periods =>
-      Promise.all(currentPeriods(periods).map(period => manager.getAttendanceForPeriod(period.name)))
-    )
-  );
+const STEP_TIMEOUT_MS = 25_000;
+const TIMETABLE_WEEKS = [-3, 4];
+const HOMEWORK_WEEKS = { full: [-3, 7], light: [0, 2] } as const;
 
-  for (const result of await Promise.allSettled(tasks)) {
-    if (result.status === "rejected") {
-      warn(`Magic backfill: ${String(result.reason)}`);
+type BackfillStep = { step: MagicCollectStep; label: string; run: () => Promise<unknown> };
+
+const withTimeout = <T>(task: Promise<T>, label: string): Promise<T> =>
+  new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} : pas de réponse après ${STEP_TIMEOUT_MS / 1000} s`)), STEP_TIMEOUT_MS);
+    task.then(
+      value => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      reason => {
+        clearTimeout(timer);
+        reject(reason);
+      }
+    );
+  });
+
+const weekRange = ([from, to]: readonly [number, number] | readonly number[], now: Date) =>
+  Array.from({ length: to - from + 1 }, (_, index) => {
+    const date = new Date(now.getTime() + (from + index) * 7 * DAY_MS);
+    return { week: getWeekNumberFromDate(date), date };
+  });
+
+function backfillSteps(manager: AccountManager, now: Date, mode: RefreshMode): BackfillStep[] {
+  const homework = weekRange(HOMEWORK_WEEKS[mode], now).map(({ week, date }): BackfillStep => ({
+    step: "homework",
+    label: `Devoirs, semaine du ${date.toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}`,
+    run: () => manager.getHomeworks(week),
+  }));
+  const news: BackfillStep = { step: "news", label: "Actualités", run: () => manager.getNews() };
+  if (mode === "light") {
+    return [...homework, news];
+  }
+
+  return [
+    ...weekRange(TIMETABLE_WEEKS, now).map(({ week, date }): BackfillStep => ({
+      step: "timetable",
+      label: `Emploi du temps, semaine du ${date.toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}`,
+      run: () => manager.getWeeklyTimetable(week, date),
+    })),
+    ...homework,
+    {
+      step: "grades",
+      label: "Notes de la période",
+      run: async () => {
+        const periods = currentPeriods(await manager.getGradesPeriods());
+        for (const period of periods) {
+          await manager.getGradesForPeriod(period, period.createdByAccount);
+        }
+      },
+    },
+    news,
+    {
+      step: "messages",
+      label: "Messages récents",
+      run: async () => {
+        const chats = [...(await manager.getChats())]
+          .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+          .slice(0, 10);
+        for (const chat of chats) {
+          await manager.getChatMessages(chat);
+        }
+      },
+    },
+    {
+      step: "attendance",
+      label: "Vie scolaire",
+      run: async () => {
+        const periods = currentPeriods(await manager.getAttendancePeriods());
+        for (const period of periods) {
+          await manager.getAttendanceForPeriod(period.name);
+        }
+      },
+    },
+  ];
+}
+
+async function backfill(now: Date, mode: RefreshMode): Promise<number> {
+  const store = useMagicIndexStore.getState();
+  const manager = await withTimeout(initializeAccountManager(), "Connexion à l'établissement");
+  const steps = backfillSteps(manager, now, mode);
+  let fetched = 0;
+
+  for (const [index, item] of steps.entries()) {
+    if (cancelled) {
+      return fetched;
+    }
+    store.setCollect({ step: item.step, done: index, total: steps.length });
+    const startedAt = Date.now();
+    try {
+      await withTimeout(item.run(), item.label);
+      fetched++;
+      report?.backfill?.push({ step: item.step, label: item.label, ms: Date.now() - startedAt, ok: true });
+    } catch (e) {
+      warn(`Magic backfill, ${item.label}: ${String(e)}`);
+      report?.backfill?.push({ step: item.step, label: item.label, ms: Date.now() - startedAt, ok: false, error: String(e) });
     }
   }
+  store.setCollect(undefined);
+  return fetched;
 }
 
 function examplesFor(type: SourceType, overrides: OverrideData[], entries: Map<string, EntryData>): string[] {
@@ -224,10 +290,12 @@ async function analyzeType<T extends SourceType>(
       return;
     }
     let results = new Map<string, FactsBySource[T]>();
-    if (modelReady) {
+    if (modelReady && modelFailures < MAX_MODEL_FAILURES) {
       try {
         results = await runBatch(spec, batch, context);
+        modelFailures = 0;
       } catch (e) {
+        modelFailures++;
         warn(`Magic ${type} batch failed: ${String(e)}`);
       }
     }
@@ -273,7 +341,7 @@ async function arbitrate(ambiguous: Ambiguity[], hashes: Map<string, string>): P
       }
       continue;
     }
-    if (asked >= MAX_ARBITRATIONS || cancelled) {
+    if (asked >= MAX_ARBITRATIONS || cancelled || modelFailures >= MAX_MODEL_FAILURES) {
       continue;
     }
     asked++;
@@ -287,7 +355,7 @@ async function arbitrate(ambiguous: Ambiguity[], hashes: Map<string, string>): P
       ...case_.candidates.map((candidate, index) => `${index + 1}. ${candidate.title}`),
     ].join("\n");
     try {
-      const result = await PapillonKit.intelligence.generateObject<{ choice: number }>(prompt, {
+      const result = await withModelTimeout(PapillonKit.intelligence.generateObject<{ choice: number }>(prompt, {
         instructions:
           "Dis quelle évaluation ce devoir prépare. Réponds 0 si le devoir ne prépare aucune de ces évaluations ou si tu n'es pas sûr.",
         schema: {
@@ -296,7 +364,7 @@ async function arbitrate(ambiguous: Ambiguity[], hashes: Map<string, string>): P
           required: ["choice"],
         },
         temperature: 0,
-      });
+      }));
       const chosen = result.choice > 0 ? case_.candidates[result.choice - 1]?.key ?? null : null;
       meta.set(cacheKey, chosen ?? "");
       decisions.set(case_.nodeKey, chosen);
@@ -309,6 +377,7 @@ async function arbitrate(ambiguous: Ambiguity[], hashes: Map<string, string>): P
         ...(getMagicFlags().recordPrompts ? { prompt, response: JSON.stringify(result) } : {}),
       });
     } catch (e) {
+      modelFailures++;
       recordModelCall("arbitration")({ items: 1, promptChars: prompt.length, durationMs: Date.now() - startedAt, ok: false, error: String(e) });
       warn(`Magic arbitration failed: ${String(e)}`);
     }
@@ -419,6 +488,7 @@ async function run(options: RunOptions): Promise<void> {
   const flags = getMagicFlags();
   const modelReady = isModelReady() && !flags.forceRules;
   cancelled = false;
+  modelFailures = 0;
   report = newReport(options, modelReady ? "model" : "rules", flags);
   store.start(modelReady ? "model" : "rules", options.reason);
 
@@ -430,8 +500,13 @@ async function run(options: RunOptions): Promise<void> {
 
   try {
     const now = new Date();
-    if (options.refresh) {
-      await timed("backfill", () => backfill(now, options.refresh!));
+    if (options.refresh === "full") {
+      const fetched = await timed("backfill", () => backfill(now, "full"));
+      if (fetched === 0 && !cancelled) {
+        throw new Error("Impossible de récupérer les données de l'établissement");
+      }
+    } else if (options.refresh === "light") {
+      await timed("backfill", () => backfill(now, "light")).catch(e => warn(`Magic light backfill: ${String(e)}`));
     }
 
     const snapshot = await timed("collect", () => readMagicSnapshot(now));
@@ -585,7 +660,7 @@ async function forgetPreviousStudent(accountId: string): Promise<void> {
 }
 
 async function indexEverything(accountId: string): Promise<void> {
-  await runMagicIndex({ refresh: "full", reason: "first" });
+  await (running ?? runMagicIndex({ refresh: "full", reason: "first" }));
   if (useMagicIndexStore.getState().phase === "done") {
     markMagicIndexReady(accountId);
   }
@@ -600,6 +675,17 @@ export const shouldShowMagicSetup = (accountId: string) =>
   isMagicEnabled() && !isMagicIndexReady(accountId) && meta.getBoolean(`setup:${accountId}`) !== true;
 
 export const markMagicSetupShown = (accountId: string) => meta.set(`setup:${accountId}`, true);
+
+export function indexAfterSync(accountId: string): void {
+  if (!isMagicEnabled()) {
+    return;
+  }
+  if (isMagicIndexReady(accountId)) {
+    scheduleMagicIndex(1500, { refresh: "light", reason: "sync" });
+  } else {
+    ensureMagicIndex(accountId);
+  }
+}
 
 export function ensureMagicIndex(accountId: string): void {
   if (!isMagicEnabled()) {

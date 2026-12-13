@@ -52,6 +52,14 @@ describe("buildSetupSections", () => {
     ]);
   });
 
+  it("shows the same homework once", () => {
+    const [section] = buildSetupSections(
+      snapshot({ homeworks: [homework("a", "Vocabulaire", day(1)), homework("b", "Vocabulaire", day(1)), homework("c", "Vocabulaire", day(2))] }),
+      NOW
+    );
+    expect(section.items).toHaveLength(2);
+  });
+
   it("keeps at most six rows per section and shortens long texts", () => {
     const homeworks = Array.from({ length: 10 }, (_, index) => homework(`h${index}`, "x".repeat(80), day(index + 1)));
     const [section] = buildSetupSections(snapshot({ homeworks }), NOW);
