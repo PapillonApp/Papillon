@@ -15,6 +15,7 @@ import { useNetworkStore } from '@/stores/logs';
 import { checkConsent } from '@/utils/logger/consent';
 import { posthog } from '@/utils/logger/posthog';
 import uuid from '@/utils/uuid/uuid';
+import { useBackgroundRefresh } from '@/utils/background/useBackgroundRefresh';
 import { useCalendarWidgetFeed } from '@/utils/widgets/useCalendarWidgetFeed';
 import { usePapillonKitSettingsSync } from '@/utils/widgets/usePapillonKitSettingsSync';
 import { LogBox, View } from 'react-native';
@@ -52,6 +53,7 @@ export default function RootLayout() {
 
   useCalendarWidgetFeed();
   usePapillonKitSettingsSync();
+  useBackgroundRefresh();
 
   const analyticsView = useMemo(() => {
     if (segments.length === 0) return null;

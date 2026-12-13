@@ -4,6 +4,10 @@
   <dict>
     <key>AppGroupIdentifier</key>
     <string>group.xyz.getpapillon</string>
+    <key>BGTaskSchedulerPermittedIdentifiers</key>
+    <array>
+      <string>xyz.getpapillon.kit.refresh</string>
+    </array>
     <key>CADisableMinimumFrameDurationOnPhone</key>
     <true/>
     <key>CFBundleDevelopmentRegion</key>
@@ -151,6 +155,10 @@
         </array>
       </dict>
     </dict>
+    <key>UIBackgroundModes</key>
+    <array>
+      <string>fetch</string>
+    </array>
     <key>UILaunchStoryboardName</key>
     <string>SplashScreen</string>
     <key>UIRequiredDeviceCapabilities</key>
