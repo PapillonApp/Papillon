@@ -3,13 +3,14 @@ import { type ParamListBase, useIsFocused } from "expo-router/react-navigation";
 import { type NativeStackNavigationProp, useNavigation, useRouter } from 'expo-router';
 import { t } from 'i18next';
 import React from 'react';
-import { FlatList, Platform, RefreshControl, StatusBar, View } from 'react-native';
+import { AppState, FlatList, Platform, RefreshControl, StatusBar, View } from 'react-native';
 import Reanimated, { LinearTransition } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAccountStore } from '@/stores/account';
 import { useSettingsStore } from '@/stores/settings';
 import { checkConsent } from '@/utils/logger/consent';
+import { ensureMagicIndex, scheduleMagicIndex } from '@/utils/magic/index/queue';
 import { Animation } from '@/ui/utils/Animation';
 
 import HomeHeader from './atoms/HomeHeader';
@@ -82,6 +83,18 @@ const HomeScreen = () => {
   const consentChecked = React.useRef(false);
 
   React.useEffect(() => {
+    if (Platform.OS !== "ios") {
+      return;
+    }
+    const subscription = AppState.addEventListener("change", state => {
+      if (state === "active") {
+        scheduleMagicIndex(3000, { respectDebounce: true });
+      }
+    });
+    return () => subscription.remove();
+  }, []);
+
+  React.useEffect(() => {
     if (!focused || !tabsAppeared || !account) {
       return;
     }
@@ -101,6 +114,10 @@ const HomeScreen = () => {
       if (!welcomeModalSeen) {
         mutateSettings("personalization", { welcomeModalSeen: true });
         router.navigate("/(modals)/welcome");
+      }
+
+      if (Platform.OS === "ios") {
+        ensureMagicIndex(account.id);
       }
     })();
 

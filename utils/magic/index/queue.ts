@@ -1,0 +1,573 @@
+import * as PapillonKit from "@getpapillon/papillonkit";
+import { Q } from "@nozbe/watermelondb";
+import { AppState, Platform } from "react-native";
+import { createMMKV } from "react-native-mmkv";
+
+import { getDatabaseInstance } from "@/database/DatabaseProvider";
+import { mapCourseToShared } from "@/database/mappers/course";
+import Course from "@/database/models/Timetable";
+import { getAttendanceFromCache } from "@/database/useAttendance";
+import { getChatsFromCache, getMessagesFromCache } from "@/database/useChat";
+import { getCachedPeriodGrades, getPeriodsFromCache } from "@/database/useGrades";
+import { getHomeworksBetween, getWeekNumberFromDate } from "@/database/useHomework";
+import {
+  readEntries,
+  readOverrides,
+  readVectors,
+  replaceGraph,
+  writeEntries,
+  writeVectors,
+} from "@/database/useMagicIndex";
+import { getNewsFromCache } from "@/database/useNews";
+import { getManager } from "@/services/shared";
+import { Attendance } from "@/services/shared/attendance";
+import { Period, PeriodGrades } from "@/services/shared/grade";
+import { useMagicIndexStore } from "@/stores/magicIndex";
+import { generateId } from "@/utils/generateId";
+import { getCurrentPeriod } from "@/utils/grades/helper/period";
+import { error, warn } from "@/utils/logger/logger";
+
+import { applyOverrides, SPECS, toEntry } from "./analyzers";
+import { AnalyzerContext, batches, CallRecord, intSchema, isModelReady, runBatch } from "./analyzers/shared";
+import { startOfDay } from "./dates";
+import { canEmbed, embeddingDimension, embedTexts } from "./embeddings";
+import { Ambiguity, buildGraph } from "./linker";
+import { HOMEWORK_FUTURE_DAYS, HOMEWORK_PAST_DAYS, isStale, MAX_ATTEMPTS, order, ORDER, removable } from "./diff";
+import { allGrades, collectItems, MessageThread, SourceSnapshot } from "./sources";
+import { getMagicFlags, MagicFlags, recordCall, RunReport, saveRunReport } from "./telemetry";
+import { EntryData, FactsBySource, OverrideData, SourceItem, SourceType } from "./types";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_THREADS = 15;
+const MAX_ARBITRATIONS = 10;
+const FOREGROUND_DEBOUNCE_MS = 30_000;
+
+const meta = createMMKV({ id: "magic-index-meta" });
+
+
+let running: Promise<void> | undefined;
+let rerun: { refresh?: RefreshMode } | undefined;
+let cancelled = false;
+let timer: ReturnType<typeof setTimeout> | undefined;
+let lastRun = 0;
+let report: RunReport | undefined;
+
+const newReport = (refresh: RefreshMode | undefined, engine: "model" | "rules", flags: MagicFlags): RunReport => ({
+  id: generateId(String(Date.now())),
+  startedAt: Date.now(),
+  refresh,
+  engine,
+  outcome: "done",
+  phases: {},
+  items: { collected: 0, stale: 0, removed: 0, byType: {} },
+  model: { calls: 0, failures: 0, totalMs: 0, maxMs: 0, promptChars: 0 },
+  arbitrations: { asked: 0, cached: 0, ambiguous: 0 },
+  vectors: { computed: 0, stored: 0, dimension: null, durationMs: 0, available: false },
+  graph: { entities: 0, links: 0, byRelation: {}, byKind: {} },
+  flags,
+});
+
+async function timed<T>(phase: string, task: () => Promise<T>): Promise<T> {
+  const startedAt = Date.now();
+  try {
+    return await task();
+  } finally {
+    if (report) {
+      report.phases[phase] = (report.phases[phase] ?? 0) + Date.now() - startedAt;
+    }
+  }
+}
+
+const recordModelCall = (kind: SourceType | "arbitration") => (call: CallRecord) => {
+  recordCall({ ...call, at: Date.now(), kind });
+  if (report) {
+    report.model.calls++;
+    report.model.failures += call.ok ? 0 : 1;
+    report.model.totalMs += call.durationMs;
+    report.model.maxMs = Math.max(report.model.maxMs, call.durationMs);
+    report.model.promptChars += call.promptChars;
+  }
+};
+
+export const isMagicIndexReady = (accountId: string) => meta.getBoolean(`ready:${accountId}`) === true;
+export const markMagicIndexReady = (accountId: string) => meta.set(`ready:${accountId}`, true);
+
+const currentPeriods = (periods: Period[]): Period[] => {
+  const byAccount = new Map<string, Period[]>();
+  for (const period of periods) {
+    byAccount.set(period.createdByAccount, [...(byAccount.get(period.createdByAccount) ?? []), period]);
+  }
+  return [...byAccount.values()].map(getCurrentPeriod).filter((period): period is Period => period !== undefined);
+};
+
+async function readSnapshot(now: Date): Promise<SourceSnapshot> {
+  const db = getDatabaseInstance();
+  const today = startOfDay(now);
+  const courseStart = today - 21 * DAY_MS;
+  const courseEnd = today + 28 * DAY_MS;
+
+  const [homeworks, news, chats, periods, courseRecords] = await Promise.all([
+    getHomeworksBetween(new Date(today - HOMEWORK_PAST_DAYS * DAY_MS), new Date(today + HOMEWORK_FUTURE_DAYS * DAY_MS)),
+    getNewsFromCache(),
+    getChatsFromCache().then(result => result ?? []),
+    getPeriodsFromCache(),
+    db.get<Course>("courses").query(Q.where("from", Q.between(courseStart, courseEnd))).fetch(),
+  ]);
+
+  const recentChats = [...chats]
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, MAX_THREADS);
+  const threads: MessageThread[] = await Promise.all(
+    recentChats.map(async chat => ({
+      chatId: chat.id,
+      subject: chat.subject,
+      messages: (await getMessagesFromCache(chat)) ?? [],
+    }))
+  );
+
+  const active = currentPeriods(periods);
+  const grades = active
+    .map(period => getCachedPeriodGrades(`${period.createdByAccount}::${period.name}`))
+    .filter((value): value is PeriodGrades => value !== null);
+  const attendance = (await Promise.all(active.map(period => getAttendanceFromCache(period.name)))).filter(
+    (value): value is Attendance => value !== undefined
+  );
+
+  const courses = courseRecords.map(mapCourseToShared);
+  return {
+    homeworks,
+    news,
+    threads,
+    grades,
+    attendance,
+    courses: [{ date: new Date(today), courses }],
+    periods,
+  };
+}
+
+export type RefreshMode = "full" | "light";
+
+async function backfill(now: Date, mode: RefreshMode): Promise<void> {
+  const manager = getManager(true);
+  if (!manager) {
+    return;
+  }
+  const week = getWeekNumberFromDate(now);
+  const tasks: Promise<unknown>[] = [];
+  for (let offset = mode === "full" ? -2 : 0; offset <= (mode === "full" ? 5 : 2); offset++) {
+    tasks.push(manager.getHomeworks(week + offset));
+  }
+  tasks.push(manager.getNews());
+  if (mode === "light") {
+    await Promise.allSettled(tasks);
+    return;
+  }
+  tasks.push(
+    manager.getChats().then(chats =>
+      Promise.all(
+        [...chats]
+          .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+          .slice(0, 10)
+          .map(chat => manager.getChatMessages(chat))
+      )
+    )
+  );
+  tasks.push(
+    manager.getGradesPeriods().then(periods =>
+      Promise.all(currentPeriods(periods).map(period => manager.getGradesForPeriod(period, period.createdByAccount)))
+    )
+  );
+  tasks.push(
+    manager.getAttendancePeriods().then(periods =>
+      Promise.all(currentPeriods(periods).map(period => manager.getAttendanceForPeriod(period.name)))
+    )
+  );
+
+  for (const result of await Promise.allSettled(tasks)) {
+    if (result.status === "rejected") {
+      warn(`Magic backfill: ${String(result.reason)}`);
+    }
+  }
+}
+
+function examplesFor(type: SourceType, overrides: OverrideData[], entries: Map<string, EntryData>): string[] {
+  return overrides
+    .filter(override => override.nodeKey.startsWith(`${type}:`))
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .slice(0, 5)
+    .map(override => {
+      const entry = entries.get(override.nodeKey);
+      const label = (entry?.payload.facts as { summary?: string } | undefined)?.summary || entry?.payload.title || "";
+      return `Correction faite par l'élève sur un élément « ${label} » (${entry?.payload.subject ?? "sans matière"}) : ${override.property} = ${JSON.stringify(override.value)}. Tiens-en compte pour des éléments similaires.`;
+    });
+}
+
+async function analyzeType<T extends SourceType>(
+  type: T,
+  items: SourceItem<T>[],
+  context: AnalyzerContext,
+  modelReady: boolean,
+  existing: Map<string, EntryData>,
+  overrides: Map<string, Record<string, unknown>>
+): Promise<void> {
+  const spec = SPECS[type];
+  const store = useMagicIndexStore.getState();
+
+  for (const batch of modelReady ? batches(items, spec) : [items]) {
+    if (cancelled) {
+      return;
+    }
+    let results = new Map<string, FactsBySource[T]>();
+    if (modelReady) {
+      try {
+        results = await runBatch(spec, batch, context);
+      } catch (e) {
+        warn(`Magic ${type} batch failed: ${String(e)}`);
+      }
+    }
+
+    const now = Date.now();
+    const entries = batch.map(item => {
+      const fromModel = results.get(item.nodeKey);
+      const previousAttempts = existing.get(item.nodeKey)?.contentHash === item.contentHash
+        ? existing.get(item.nodeKey)?.attempts ?? 0
+        : 0;
+      const facts = applyOverrides(fromModel ?? spec.fallback(item), overrides.get(item.nodeKey));
+      return toEntry(
+        item,
+        facts,
+        fromModel ? "model" : "rules",
+        fromModel ? 0 : modelReady ? previousAttempts + 1 : MAX_ATTEMPTS,
+        now
+      );
+    });
+
+    await writeEntries(entries);
+    store.advance(type, batch.length);
+    if (report) {
+      const stats = report.items.byType[type] ?? { stale: 0, model: 0, rules: 0 };
+      stats.model += entries.filter(entry => entry.engine === "model").length;
+      stats.rules += entries.filter(entry => entry.engine === "rules").length;
+      report.items.byType[type] = stats;
+    }
+  }
+}
+
+async function arbitrate(ambiguous: Ambiguity[], hashes: Map<string, string>): Promise<Map<string, string | null>> {
+  const decisions = new Map<string, string | null>();
+  let asked = 0;
+
+  for (const case_ of ambiguous) {
+    const cacheKey = `arb:${case_.nodeKey}:${generateId(`${hashes.get(case_.nodeKey)}|${case_.candidates.map(c => c.key).join(",")}`)}`;
+    const cached = meta.getString(cacheKey);
+    if (cached !== undefined) {
+      decisions.set(case_.nodeKey, cached === "" ? null : cached);
+      if (report) {
+        report.arbitrations.cached++;
+      }
+      continue;
+    }
+    if (asked >= MAX_ARBITRATIONS || cancelled) {
+      continue;
+    }
+    asked++;
+    if (report) {
+      report.arbitrations.asked++;
+    }
+    const startedAt = Date.now();
+    const prompt = [
+      `Devoir : ${case_.text}`,
+      "Évaluations à venir dans la même matière :",
+      ...case_.candidates.map((candidate, index) => `${index + 1}. ${candidate.title}`),
+    ].join("\n");
+    try {
+      const result = await PapillonKit.intelligence.generateObject<{ choice: number }>(prompt, {
+        instructions:
+          "Dis quelle évaluation ce devoir prépare. Réponds 0 si le devoir ne prépare aucune de ces évaluations ou si tu n'es pas sûr.",
+        schema: {
+          type: "object",
+          properties: { choice: intSchema(0, case_.candidates.length, "Le numéro de l'évaluation, ou 0.") },
+          required: ["choice"],
+        },
+        temperature: 0,
+      });
+      const chosen = result.choice > 0 ? case_.candidates[result.choice - 1]?.key ?? null : null;
+      meta.set(cacheKey, chosen ?? "");
+      decisions.set(case_.nodeKey, chosen);
+      recordModelCall("arbitration")({
+        items: 1,
+        promptChars: prompt.length,
+        durationMs: Date.now() - startedAt,
+        ok: true,
+        returned: 1,
+        ...(getMagicFlags().recordPrompts ? { prompt, response: JSON.stringify(result) } : {}),
+      });
+    } catch (e) {
+      recordModelCall("arbitration")({ items: 1, promptChars: prompt.length, durationMs: Date.now() - startedAt, ok: false, error: String(e) });
+      warn(`Magic arbitration failed: ${String(e)}`);
+    }
+  }
+  return decisions;
+}
+
+async function refreshVectors(entries: EntryData[], texts: Map<string, string>): Promise<Map<string, number[]>> {
+  if (getMagicFlags().skipEmbeddings) {
+    return new Map();
+  }
+  const stored = await readVectors();
+  const dimension = embeddingDimension();
+  if (report) {
+    report.vectors.available = canEmbed();
+    report.vectors.dimension = dimension;
+  }
+  if (!canEmbed()) {
+    return new Map([...stored.entries()].map(([key, value]) => [key, value.vector]));
+  }
+
+  const outdated = (key: string) => dimension !== null && stored.get(key)?.vector.length !== dimension;
+  const missing = entries.filter(entry => stored.get(entry.nodeKey)?.hash !== entry.contentHash || outdated(entry.nodeKey));
+  const removed = [...stored.keys()].filter(key => !entries.some(entry => entry.nodeKey === key) || outdated(key));
+  const inputs = missing.map(entry => {
+    const facts = entry.payload.facts as { summary?: string; topics?: string[] };
+    return [entry.payload.subject, entry.payload.title, texts.get(entry.nodeKey) ?? facts.summary, ...(facts.topics ?? [])]
+      .filter(Boolean)
+      .join(" · ")
+      .slice(0, 500);
+  });
+
+  const startedAt = Date.now();
+  const vectors = inputs.length ? await embedTexts(inputs) : [];
+  if (report) {
+    report.vectors.durationMs = Date.now() - startedAt;
+  }
+  const fresh = missing
+    .map((entry, index) => ({ nodeKey: entry.nodeKey, hash: entry.contentHash, vector: vectors?.[index] ?? [] }))
+    .filter(vector => vector.vector.length > 0);
+  await writeVectors(fresh, removed);
+
+  const result = new Map<string, number[]>();
+  for (const [key, value] of stored) {
+    if (!removed.includes(key)) {
+      result.set(key, value.vector);
+    }
+  }
+  for (const vector of fresh) {
+    result.set(vector.nodeKey, vector.vector);
+  }
+  if (report) {
+    report.vectors.computed = fresh.length;
+    report.vectors.stored = result.size;
+  }
+  return result;
+}
+
+async function link(snapshot: SourceSnapshot, texts: Map<string, string>, now: Date): Promise<void> {
+  const store = useMagicIndexStore.getState();
+  store.setPhase("linking");
+
+  const entries = await readEntries();
+  let vectors = new Map<string, number[]>();
+  try {
+    vectors = await timed("vectors", () => refreshVectors(entries, texts));
+  } catch (e) {
+    warn(`Magic vectors failed: ${String(e)}`);
+  }
+
+  const input = {
+    entries,
+    grades: allGrades(snapshot.grades),
+    courses: snapshot.courses.flatMap(day => day.courses),
+    now,
+    vectors,
+  };
+  let graph = await timed("graph", async () => buildGraph(input));
+  if (report) {
+    report.arbitrations.ambiguous = graph.ambiguous.length;
+  }
+
+  const flags = getMagicFlags();
+  if (graph.ambiguous.length > 0 && isModelReady() && !flags.forceRules && !flags.skipArbitration) {
+    const hashes = new Map(entries.map(entry => [entry.nodeKey, entry.contentHash]));
+    const arbitrations = await timed("arbitration", () => arbitrate(graph.ambiguous, hashes));
+    if (arbitrations.size > 0) {
+      graph = buildGraph({ ...input, arbitrations });
+    }
+  }
+
+  await timed("write", () => replaceGraph(graph.entities, graph.links, graph.priorities));
+  if (report) {
+    const count = <T extends string>(values: T[]) =>
+      values.reduce<Record<string, number>>((sum, value) => ({ ...sum, [value]: (sum[value] ?? 0) + 1 }), {});
+    report.graph = {
+      entities: graph.entities.length,
+      links: graph.links.length,
+      byRelation: count(graph.links.map(item => item.relation)),
+      byKind: count(graph.entities.map(entity => entity.kind)),
+    };
+  }
+  store.committed(graph.links.length);
+}
+
+async function run(options: { refresh?: RefreshMode; relinkOnly?: boolean }): Promise<void> {
+  const store = useMagicIndexStore.getState();
+  const flags = getMagicFlags();
+  const modelReady = isModelReady() && !flags.forceRules;
+  cancelled = false;
+  report = newReport(options.refresh, modelReady ? "model" : "rules", flags);
+  store.start(modelReady ? "model" : "rules");
+
+  const subscription = AppState.addEventListener("change", state => {
+    if (state === "background") {
+      cancelled = true;
+    }
+  });
+
+  try {
+    const now = new Date();
+    if (options.refresh) {
+      await timed("backfill", () => backfill(now, options.refresh!));
+    }
+
+    const snapshot = await timed("collect", () => readSnapshot(now));
+    const items = collectItems(snapshot, now);
+    report.items.collected = items.length;
+
+    if (options.relinkOnly) {
+      store.setTotals({});
+      await link(snapshot, new Map(items.map(item => [item.nodeKey, item.text])), now);
+      store.setPhase("done");
+      return;
+    }
+
+    const existingList = await readEntries();
+    const existing = new Map(existingList.map(entry => [entry.nodeKey, entry]));
+    const present = new Set(items.map(item => item.nodeKey));
+
+    const removed = existingList.filter(entry => removable(entry, present, now.getTime())).map(entry => entry.nodeKey);
+    await writeEntries([], removed);
+
+    const todo = order(
+      items.filter(item => isStale(existing.get(item.nodeKey), item, modelReady)),
+      now.getTime()
+    );
+    report.items.stale = todo.length;
+    report.items.removed = removed.length;
+
+    const totals: Partial<Record<SourceType, number>> = {};
+    for (const item of todo) {
+      totals[item.sourceType] = (totals[item.sourceType] ?? 0) + 1;
+    }
+    store.setTotals(totals);
+
+    const overridesList = await readOverrides();
+    const overrides = new Map<string, Record<string, unknown>>();
+    for (const override of overridesList) {
+      overrides.set(override.nodeKey, { ...(overrides.get(override.nodeKey) ?? {}), [override.property]: override.value });
+    }
+
+    for (const type of ORDER) {
+      const typed = todo.filter(item => item.sourceType === type) as SourceItem<typeof type>[];
+      if (typed.length === 0) {
+        continue;
+      }
+      await timed(`analyze:${type}`, () =>
+        analyzeType(
+          type,
+          typed,
+          { examples: examplesFor(type, overridesList, existing), record: recordModelCall(type), keepTranscript: flags.recordPrompts },
+          modelReady,
+          existing,
+          overrides
+        )
+      );
+      if (cancelled) {
+        break;
+      }
+    }
+
+    if (!cancelled) {
+      await link(snapshot, new Map(items.map(item => [item.nodeKey, item.text])), now);
+    }
+
+    store.setPhase(cancelled ? "idle" : "done");
+    report.outcome = cancelled ? "cancelled" : "done";
+  } catch (e) {
+    error(`Magic index failed: ${String(e)}`);
+    store.setPhase("error", String(e));
+    report.outcome = "error";
+    report.error = String(e);
+  } finally {
+    subscription.remove();
+    lastRun = Date.now();
+    report.finishedAt = lastRun;
+    report.durationMs = lastRun - report.startedAt;
+    saveRunReport(report);
+    report = undefined;
+    store.committed();
+  }
+}
+
+export function runMagicIndex(options: { refresh?: RefreshMode; relinkOnly?: boolean } = {}): Promise<void> {
+  if (Platform.OS !== "ios") {
+    return Promise.resolve();
+  }
+  if (running) {
+    const refresh = rerun?.refresh === "full" || options.refresh === "full" ? "full" : rerun?.refresh ?? options.refresh;
+    rerun = { refresh };
+    return running;
+  }
+  running = run(options).finally(() => {
+    running = undefined;
+    if (rerun) {
+      const next = rerun;
+      rerun = undefined;
+      scheduleMagicIndex(1000, next);
+    }
+  });
+  return running;
+}
+
+export function scheduleMagicIndex(
+  delayMs = 2000,
+  options: { respectDebounce?: boolean; refresh?: RefreshMode } = {}
+): void {
+  if (options.respectDebounce && Date.now() - lastRun < FOREGROUND_DEBOUNCE_MS) {
+    return;
+  }
+  if (timer) {
+    clearTimeout(timer);
+  }
+  timer = setTimeout(() => {
+    timer = undefined;
+    runMagicIndex({ refresh: options.refresh }).catch(e => warn(String(e)));
+  }, delayMs);
+}
+
+export function pauseMagicIndex(): void {
+  cancelled = true;
+}
+
+export function clearArbitrationCache(): number {
+  const keys = meta.getAllKeys().filter(key => key.startsWith("arb:"));
+  keys.forEach(key => meta.remove(key));
+  return keys.length;
+}
+
+export const resetMagicIndexReady = (accountId: string) => meta.remove(`ready:${accountId}`);
+
+export function ensureMagicIndex(accountId: string): void {
+  if (isMagicIndexReady(accountId)) {
+    scheduleMagicIndex(4000, { respectDebounce: true });
+    return;
+  }
+  if (running) {
+    return;
+  }
+  runMagicIndex({ refresh: "full" })
+    .then(() => {
+      if (useMagicIndexStore.getState().phase === "done") {
+        markMagicIndexReady(accountId);
+      }
+    })
+    .catch(e => warn(String(e)));
+}

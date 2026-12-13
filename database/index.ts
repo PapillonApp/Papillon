@@ -24,6 +24,8 @@ import Course from '@/database/models/Timetable';
 import { Balance } from './models/Balance';
 import CanteenHistoryItem from './models/CanteenHistory';
 import Kid from './models/Kid';
+import { MagicEntity, MagicEntry, MagicLink, MagicOverride, MagicVector } from './models/Magic';
+import { migrations } from './migrations';
 import { mySchema } from './schema';
 
 const appGroupId = 'group.xyz.getpapillon.ios';
@@ -47,6 +49,7 @@ function resolveSharedDbName(): string | undefined {
 
 const adapter = new SQLiteAdapter({
   schema: mySchema,
+  migrations,
   dbName: resolveSharedDbName(),
 });
 
@@ -73,6 +76,11 @@ export const database = new Database({
     Course,
     Kid,
     Balance,
-    CanteenHistoryItem
+    CanteenHistoryItem,
+    MagicEntry,
+    MagicEntity,
+    MagicLink,
+    MagicOverride,
+    MagicVector
   ],
 });

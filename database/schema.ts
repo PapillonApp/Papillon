@@ -1,7 +1,9 @@
 import { appSchema, tableSchema } from '@nozbe/watermelondb';
 
+import { MAGIC_TABLES } from './magicTables';
+
 export const mySchema = appSchema({
-  version: 37,
+  version: 38,
   tables: [
     tableSchema({
       name: 'events',
@@ -270,6 +272,7 @@ export const mySchema = appSchema({
         { name: 'currency', type: 'string' },
         { name: 'amount', type: 'number' },
       ]
-    })
+    }),
+    ...MAGIC_TABLES.map(table => tableSchema(table)),
   ],
 });

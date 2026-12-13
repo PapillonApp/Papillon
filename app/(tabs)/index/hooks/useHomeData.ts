@@ -14,6 +14,7 @@ import { useSettingsStore } from '@/stores/settings';
 import { useAlert } from '@/ui/components/AlertProvider';
 import { getCurrentPeriod } from '@/utils/grades/helper/period';
 import { debug, warn } from '@/utils/logger/logger';
+import { scheduleMagicIndex } from '@/utils/magic/index/queue';
 import { setPendingPronoteChallenge } from '@/utils/pronote/challenge';
 import { useAccountStore } from '@/stores/account';
 import { getServiceName } from '@/utils/services/helper';
@@ -106,6 +107,7 @@ export const useHomeData = () => {
 
       await Promise.all([fetchEDT(), fetchGrades()]);
       lastHomeSync.set(lastUsedAccount, Date.now());
+      scheduleMagicIndex(1500, { refresh: "light" });
 
       if (settingsstore.showAlertAtLogin) {
         alert.showAlert({

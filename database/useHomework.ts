@@ -145,6 +145,14 @@ export async function getHomeworksFromCache(
   }
 }
 
+export async function getHomeworksBetween(start: Date, end: Date): Promise<SharedHomework[]> {
+  const homeworks = await getDatabaseInstance()
+    .get<Homework>("homework")
+    .query(Q.where("dueDate", Q.between(start.getTime(), end.getTime())))
+    .fetch();
+  return homeworks.map(mapHomeworkToShared);
+}
+
 export async function addHomeworkToDatabase(homeworks: SharedHomework[]) {
   const db = getDatabaseInstance();
 
