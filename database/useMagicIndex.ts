@@ -257,12 +257,13 @@ export async function writeVectors(vectors: { nodeKey: string; hash: string; vec
   );
 }
 
-export async function clearMagicIndex(): Promise<void> {
+export async function clearMagicIndex(includeOverrides = false): Promise<void> {
   const db = getDatabaseInstance();
+  const tables = ["magic_entries", "magic_entities", "magic_links", "magic_vectors", ...(includeOverrides ? ["magic_overrides"] : [])];
   await safeWrite(
     db,
     async () => {
-      for (const table of ["magic_entries", "magic_entities", "magic_links", "magic_vectors"]) {
+      for (const table of tables) {
         const records = await db.get(table).query().fetch();
         await db.batch(records.map(record => record.prepareDestroyPermanently()));
       }

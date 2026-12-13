@@ -11,6 +11,7 @@ import { getChatsFromCache, getMessagesFromCache } from "@/database/useChat";
 import { getCachedPeriodGrades, getPeriodsFromCache } from "@/database/useGrades";
 import { getHomeworksBetween, getWeekNumberFromDate } from "@/database/useHomework";
 import {
+  clearMagicIndex,
   readEntries,
   readOverrides,
   readVectors,
@@ -22,6 +23,7 @@ import { getNewsFromCache } from "@/database/useNews";
 import { getManager } from "@/services/shared";
 import { Attendance } from "@/services/shared/attendance";
 import { Period, PeriodGrades } from "@/services/shared/grade";
+import { useAccountStore } from "@/stores/account";
 import { useMagicIndexStore } from "@/stores/magicIndex";
 import { generateId } from "@/utils/generateId";
 import { getCurrentPeriod } from "@/utils/grades/helper/period";
@@ -498,9 +500,10 @@ async function run(options: { refresh?: RefreshMode; relinkOnly?: boolean }): Pr
     report.error = String(e);
   } finally {
     subscription.remove();
-    lastRun = Date.now();
-    report.finishedAt = lastRun;
-    report.durationMs = lastRun - report.startedAt;
+    const finishedAt = Date.now();
+    lastRun = cancelled ? 0 : finishedAt;
+    report.finishedAt = finishedAt;
+    report.durationMs = finishedAt - report.startedAt;
     saveRunReport(report);
     report = undefined;
     store.committed();
@@ -555,19 +558,35 @@ export function clearArbitrationCache(): number {
 
 export const resetMagicIndexReady = (accountId: string) => meta.remove(`ready:${accountId}`);
 
+async function forgetPreviousStudent(accountId: string): Promise<void> {
+  const present = new Set(useAccountStore.getState().accounts.map(account => account.id));
+  const owners = (meta.getString("owners") ?? "").split(",").filter(Boolean);
+  const kept = owners.filter(owner => present.has(owner));
+  if (owners.length > 0 && kept.length === 0) {
+    pauseMagicIndex();
+    await running;
+    await clearMagicIndex(true);
+    clearArbitrationCache();
+    owners.forEach(resetMagicIndexReady);
+  }
+  meta.set("owners", [...new Set([...kept, accountId])].join(","));
+}
+
 export function ensureMagicIndex(accountId: string): void {
-  if (isMagicIndexReady(accountId)) {
-    scheduleMagicIndex(4000, { respectDebounce: true });
-    return;
-  }
-  if (running) {
-    return;
-  }
-  runMagicIndex({ refresh: "full" })
+  forgetPreviousStudent(accountId)
     .then(() => {
-      if (useMagicIndexStore.getState().phase === "done") {
-        markMagicIndexReady(accountId);
+      if (isMagicIndexReady(accountId)) {
+        scheduleMagicIndex(4000, { respectDebounce: true });
+        return;
       }
+      if (running) {
+        return;
+      }
+      return runMagicIndex({ refresh: "full" }).then(() => {
+        if (useMagicIndexStore.getState().phase === "done") {
+          markMagicIndexReady(accountId);
+        }
+      });
     })
     .catch(e => warn(String(e)));
 }
