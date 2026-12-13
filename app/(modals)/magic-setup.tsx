@@ -1,121 +1,213 @@
-import { Papicons } from "@getpapillon/papicons";
 import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useTheme } from "expo-router/react-navigation";
+import { ThemeProvider, useTheme } from "expo-router/react-navigation";
 import { t } from "i18next";
-import React, { useEffect, useMemo } from "react";
-import { View } from "react-native";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import LinearGradient from "react-native-linear-gradient";
-import Reanimated, {
-  Easing,
-  FadeIn,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { MetalShaderLabel, MetalShaderView, metalShadersAreSupported } from "@/modules/papillon-shader";
 import { useAccountStore } from "@/stores/account";
-import { MagicIndexProgress, useMagicIndexStore } from "@/stores/magicIndex";
-import ActivityIndicator from "@/ui/components/ActivityIndicator";
-import Icon from "@/ui/components/Icon";
-import Stack from "@/ui/components/Stack";
+import { MagicIndexPhase, useMagicIndexStore } from "@/stores/magicIndex";
+import { DEFAULT_MATERIAL_YOU_ENABLED, useSettingsStore } from "@/stores/settings";
 import Typography from "@/ui/components/Typography";
 import Button from "@/ui/new/Button";
-import { SourceType } from "@/utils/magic/index/types";
+import { MAGIC_AURORA_SHADER } from "@/ui/shaders/magicAurora";
+import { MAGIC_SCANNER_SHADER } from "@/ui/shaders/magicScanner";
 import { finishMagicSetup, startMagicSetup } from "@/utils/magic/setup";
-import { SetupScenario } from "@/utils/magic/simulation";
+import { SetupScenario, SIMULATED_SECTIONS } from "@/utils/magic/simulation";
+import { useFont } from "@/utils/theme/fonts";
+import { createDarkTheme } from "@/utils/theme/Theme";
 
-const GRADIENT = ["#7B5CFF", "#E34BC1", "#FFB547"];
+// The last 150 points of the header are the aurora breaking up into the page.
+// The text stops before they start; the list begins right under the text, over them.
+const HEADER_HEIGHT = 477;
+const HEADER_TEXT_BOTTOM = 125;
+const SCANNER_OVERLAP = HEADER_TEXT_BOTTOM - 4;
 
-type Step = { id: string; emoji: string; label: string; types: SourceType[] };
+// Height the two lines of title and of description take up, until it is measured
+const HEADER_TEXT_HEIGHT = 110;
 
-const STEPS: Step[] = [
-  { id: "homework", emoji: "📚", label: "Magic_Setup_Step_Homework", types: ["homework"] },
-  { id: "grade", emoji: "📈", label: "Magic_Setup_Step_Grades", types: ["grade"] },
-  { id: "news", emoji: "📰", label: "Magic_Setup_Step_News", types: ["news"] },
-  { id: "message", emoji: "✉️", label: "Magic_Setup_Step_Messages", types: ["message"] },
-  { id: "life", emoji: "🏫", label: "Magic_Setup_Step_Life", types: ["absence", "punishment", "observation"] },
-];
+// The scanner shader lays its rows out with the same three numbers
+const ROW_HEIGHT = 44;
+const SCANNER_PAD = 22;
+const SCANNER_MARGIN = 28;
 
-type StepState = "pending" | "active" | "done";
+// What the aurora is told about each phase: [energy, done, error]
+const AURORA_PARAMS: Record<MagicIndexPhase, number[]> = {
+  idle: [0.45, 0, 0],
+  collecting: [0.6, 0, 0],
+  analyzing: [1, 0, 0],
+  linking: [1.25, 0, 0],
+  done: [0.55, 1, 0],
+  error: [0.2, 0, 1],
+};
 
-const counts = (progress: MagicIndexProgress, types: SourceType[]) =>
-  types.reduce(
-    (sum, type) => ({ done: sum.done + progress[type].done, total: sum.total + progress[type].total }),
-    { done: 0, total: 0 }
+const Header = ({ phase }: { phase: MagicIndexPhase }) => {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const background = String(theme.colors.background);
+
+  // The curtains hang just above the text, wherever its length puts it
+  const [textTop, setTextTop] = useState(HEADER_HEIGHT + insets.top - HEADER_TEXT_BOTTOM - HEADER_TEXT_HEIGHT);
+  const auroraParams = useMemo(() => [...AURORA_PARAMS[phase], textTop], [phase, textTop]);
+
+  const fallback = useMemo(
+    () => ["#02040F", "#082A8A", "#030A24", background],
+    [background]
   );
 
-const Orb = () => {
-  const rotation = useSharedValue(0);
-  const scale = useSharedValue(1);
-
-  useEffect(() => {
-    rotation.value = withRepeat(withTiming(360, { duration: 6000, easing: Easing.linear }), -1);
-    scale.value = withRepeat(
-      withSequence(withTiming(1.06, { duration: 1400 }), withTiming(1, { duration: 1400 })),
-      -1
-    );
-  }, [rotation, scale]);
-
-  const ring = useAnimatedStyle(() => ({ transform: [{ rotate: `${rotation.value}deg` }, { scale: scale.value }] }));
-
   return (
-    <View style={{ width: 112, height: 112, alignItems: "center", justifyContent: "center" }}>
-      <Reanimated.View style={[{ position: "absolute", width: 112, height: 112, borderRadius: 56, overflow: "hidden" }, ring]}>
-        <LinearGradient colors={GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }} />
-      </Reanimated.View>
-      <Icon papicon size={44} fill="#FFFFFF">
-        <Papicons name="Sparkles" />
-      </Icon>
+    <View style={{ height: HEADER_HEIGHT + insets.top, justifyContent: "flex-end", paddingHorizontal: 24, paddingBottom: HEADER_TEXT_BOTTOM }}>
+      {metalShadersAreSupported ? (
+        <MetalShaderView
+          source={MAGIC_AURORA_SHADER}
+          params={auroraParams}
+          maxPixelRatio={2}
+          style={StyleSheet.absoluteFill}
+        />
+      ) : (
+        <LinearGradient colors={fallback} locations={[0, 0.38, 0.77, 1]} style={StyleSheet.absoluteFill} />
+      )}
+      <View style={{ gap: 10 }} onLayout={event => setTextTop(event.nativeEvent.layout.y)}>
+        <Typography variant="h3" align="center" color="#FFFFFF">
+          {phase === "done" ? t("Magic_Setup_Done_Title") : t("Magic_Setup_Title")}
+        </Typography>
+        <Typography variant="body1" align="center" color="#CFE0FF">
+          {t("Magic_Setup_Description")}
+        </Typography>
+      </View>
     </View>
   );
 };
 
-const StepRow = ({ emoji, label, state, detail }: { emoji: string; label: string; state: StepState; detail?: string }) => {
-  const theme = useTheme();
+type ScannerRow = { key: string; title: string; value?: string };
+
+/**
+ * Everything Magic goes through, read from top to bottom by a bar of light.
+ * The bar follows the analysis section by section, and the list scrolls under
+ * it when it is longer than the screen.
+ */
+const Scanner = ({ phase }: { phase: MagicIndexPhase }) => {
+  const font = useFont();
+  const progress = useMagicIndexStore(state => state.progress);
+  const [width, setWidth] = useState(0);
+
+  // Each section is its name, then its items. A row without a value is a section name.
+  const rows = useMemo(
+    () =>
+      SIMULATED_SECTIONS.flatMap((section): ScannerRow[] => [
+        { key: section.id, title: t(section.label) },
+        ...section.items.map((item, index) => ({ key: `${section.id}-${index}`, ...item })),
+      ]),
+    []
+  );
+
+  // The shader is handed the text, one colour channel per kind, and prints it its own way
+  const labels = useMemo(
+    () =>
+      rows.flatMap((row, index): MetalShaderLabel[] => {
+        const y = SCANNER_PAD + ROW_HEIGHT * (index + 0.5);
+        if (row.value === undefined) {
+          return [{ text: row.title.toUpperCase(), x: SCANNER_MARGIN, y: y + 7, size: 12, font: font("bold"), color: [0, 0, 1] }];
+        }
+        return [
+          { text: row.title, x: SCANNER_MARGIN, y, size: 16, font: font("semibold"), color: [1, 0, 0], maxWidth: width - 2 * SCANNER_MARGIN - 84 },
+          { text: row.value, x: width - SCANNER_MARGIN, y, size: 16, font: font("bold"), color: [0, 1, 0], align: "right" },
+        ];
+      }),
+    [rows, width, font]
+  );
+
+  // How far through the list the bar is: 0 above the first row, 1 below the last,
+  // further once it has left. Inside a section it is as far as that section's analysis.
+  const position = useMemo(() => {
+    if (phase === "linking" || phase === "done") {
+      return 1.15;
+    }
+    if (phase !== "analyzing" && phase !== "error") {
+      return 0;
+    }
+    let read = 0;
+    for (const section of SIMULATED_SECTIONS) {
+      const total = section.types.reduce((sum, type) => sum + progress[type].total, 0);
+      const done = section.types.reduce((sum, type) => sum + progress[type].done, 0);
+      const count = section.items.length + 1;
+      if (done < total) {
+        return (read + count * (done / total)) / rows.length;
+      }
+      read += count;
+    }
+    return 1;
+  }, [phase, progress, rows.length]);
+
+  const params = useMemo(() => [position, phase === "error" ? 1 : 0], [position, phase]);
+
+  // A tick for each row the bar reaches, a firmer one when it enters a section
+  const reached = useRef(-1);
+  useEffect(() => {
+    if (phase !== "analyzing") {
+      reached.current = -1;
+      return;
+    }
+    const row = Math.min(Math.floor(position * rows.length), rows.length - 1);
+    if (row <= reached.current) {
+      return;
+    }
+    const entersSection = rows.slice(reached.current + 1, row + 1).some(passed => passed.value === undefined);
+    reached.current = row;
+    if (entersSection) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    } else {
+      Haptics.selectionAsync();
+    }
+  }, [position, phase, rows]);
+
   return (
-    <Stack direction="horizontal" vAlign="center" gap={14} style={{ opacity: state === "pending" ? 0.4 : 1 }}>
-      <Stack
-        hAlign="center"
-        vAlign="center"
-        radius={12}
-        backgroundColor={String(theme.colors.text) + "0D"}
-        style={{ width: 40, height: 40 }}
-      >
-        <Typography style={{ fontSize: 20, lineHeight: 26 }}>{emoji}</Typography>
-      </Stack>
-      <Stack flex gap={0}>
-        <Typography variant="title" color="text">
-          {label}
-        </Typography>
-        {detail ? (
-          <Typography variant="caption" color="secondary">
-            {detail}
-          </Typography>
-        ) : null}
-      </Stack>
-      {state === "active" && <ActivityIndicator size={22} />}
-      {state === "done" && (
-        <Icon papicon size={24} fill="#29947A">
-          <Papicons name="Check" />
-        </Icon>
+    <View
+      accessible
+      accessibilityRole="text"
+      accessibilityLabel={rows.map(row => (row.value === undefined ? row.title : `${row.title} ${row.value}`)).join(", ")}
+      style={{ flex: 1, marginTop: -SCANNER_OVERLAP, marginBottom: 8, overflow: "hidden" }}
+      onLayout={event => setWidth(event.nativeEvent.layout.width)}
+    >
+      {metalShadersAreSupported ? (
+        <MetalShaderView
+          source={MAGIC_SCANNER_SHADER}
+          params={params}
+          easing={0.5}
+          labels={labels}
+          labelsHeight={2 * SCANNER_PAD + ROW_HEIGHT * rows.length}
+          hdr
+          style={StyleSheet.absoluteFill}
+        />
+      ) : (
+        <View style={{ paddingTop: SCANNER_PAD, paddingHorizontal: SCANNER_MARGIN }}>
+          {rows.map(row => (
+            <View key={row.key} style={{ height: ROW_HEIGHT, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
+              <Typography variant={row.value === undefined ? "caption" : "title"} color={row.value === undefined ? "secondary" : "text"} nowrap style={{ flex: 1 }}>
+                {row.title}
+              </Typography>
+              {row.value !== undefined && (
+                <Typography variant="title" color="primary">
+                  {row.value}
+                </Typography>
+              )}
+            </View>
+          ))}
+        </View>
       )}
-    </Stack>
+    </View>
   );
 };
 
-export default function MagicSetup() {
+const Setup = () => {
   const theme = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const accountId = useAccountStore(state => state.lastUsedAccount);
   const phase = useMagicIndexStore(state => state.phase);
-  const progress = useMagicIndexStore(state => state.progress);
-  const engine = useMagicIndexStore(state => state.engine);
-  const links = useMagicIndexStore(state => state.links);
 
   const params = useLocalSearchParams<{ simulate?: SetupScenario }>();
   const simulate = params.simulate;
@@ -125,26 +217,10 @@ export default function MagicSetup() {
   useEffect(() => {
     if (phase === "done") {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } else if (phase === "error") {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     }
   }, [phase]);
-
-  const states = useMemo(() => {
-    let activeFound = false;
-    return STEPS.map(step => {
-      const { done, total } = counts(progress, step.types);
-      if (phase === "linking" || phase === "done") {
-        return { state: "done" as StepState, done, total };
-      }
-      if (phase !== "analyzing" || activeFound) {
-        return { state: "pending" as StepState, done, total };
-      }
-      if (done >= total) {
-        return { state: "done" as StepState, done, total };
-      }
-      activeFound = true;
-      return { state: "active" as StepState, done, total };
-    });
-  }, [phase, progress]);
 
   const finished = phase === "done" || phase === "error" || phase === "idle";
 
@@ -154,64 +230,36 @@ export default function MagicSetup() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.background, paddingTop: insets.top + 40, paddingBottom: insets.bottom + 20, paddingHorizontal: 24 }}>
-      <Stack hAlign="center" gap={18}>
-        <Orb />
-        <Stack hAlign="center" gap={6}>
-          <Typography variant="h3" align="center" color="text">
-            {phase === "done" ? t("Magic_Setup_Done_Title") : t("Magic_Setup_Title")}
-          </Typography>
-          <Typography variant="body1" align="center" color="secondary">
-            {t("Magic_Setup_Description")}
-          </Typography>
-        </Stack>
-      </Stack>
+    <View style={{ flex: 1, backgroundColor: theme.colors.background, paddingBottom: insets.bottom + 20 }}>
+      <Header phase={phase} />
+      <Scanner phase={phase} />
 
-      <Stack gap={16} style={{ marginTop: 36, flex: 1 }}>
-        {phase === "collecting" && (
-          <Reanimated.View entering={FadeIn}>
-            <StepRow emoji="📡" label={t("Magic_Setup_Step_Collect")} state="active" />
-          </Reanimated.View>
-        )}
-        {STEPS.map((step, index) => {
-          const { state, done, total } = states[index];
-          const detail =
-            state === "pending"
-              ? undefined
-              : total === 0
-                ? t("Magic_Setup_Nothing_New")
-                : t("Magic_Setup_Count", { done, total });
-          return <StepRow key={step.id} emoji={step.emoji} label={t(step.label)} state={state} detail={detail} />;
-        })}
-        <StepRow
-          emoji="🕸️"
-          label={t("Magic_Setup_Step_Link")}
-          state={phase === "done" ? "done" : phase === "linking" ? "active" : "pending"}
-          detail={phase === "done" ? t("Magic_Setup_Links", { count: links }) : undefined}
-        />
-      </Stack>
-
-      <Stack gap={12} hAlign="center">
-        {engine === "rules" && (
-          <Typography variant="caption" align="center" color="secondary">
-            {t("Magic_Setup_Rules_Notice")}
-          </Typography>
-        )}
-        {phase === "error" && (
-          <Typography variant="caption" align="center" color="danger">
-            {t("Magic_Setup_Error")}
-          </Typography>
-        )}
-        <Typography variant="caption" align="center" color="secondary">
-          {t("Magic_Setup_Privacy")}
-        </Typography>
+      {/* Swipe-to-dismiss is disabled for this modal, so this is the only way out */}
+      <View style={{ paddingHorizontal: 24 }}>
         <Button
           label={finished ? t("Magic_Setup_Start") : t("Magic_Setup_Background")}
           variant={finished ? "primary" : "secondary"}
           onPress={close}
           fullWidth
         />
-      </Stack>
+      </View>
     </View>
+  );
+};
+
+export default function MagicSetup() {
+  const theme = useTheme();
+  const useMaterialYou = useSettingsStore(state => state.personalization.useMaterialYou) ?? DEFAULT_MATERIAL_YOU_ENABLED;
+
+  // The setup is a night scene: it is dark whatever the app's theme
+  const night = useMemo(
+    () => createDarkTheme(useMaterialYou, String(theme.colors.primary)),
+    [useMaterialYou, theme.colors.primary]
+  );
+
+  return (
+    <ThemeProvider value={night}>
+      <Setup />
+    </ThemeProvider>
   );
 }

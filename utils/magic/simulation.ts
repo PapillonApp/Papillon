@@ -20,6 +20,74 @@ const TOTALS: Record<SourceType, number> = {
   observation: 3,
 };
 
+export type SimulatedSection = {
+  id: string;
+  /** Translation key of the section's name */
+  label: string;
+  /** The sources whose progress this section stands for */
+  types: SourceType[];
+  items: { title: string; value: string }[];
+};
+
+// What the setup screen shows being read while the simulation runs, in the order sources are analysed
+export const SIMULATED_SECTIONS: SimulatedSection[] = [
+  {
+    id: "homework",
+    label: "Magic_Setup_Step_Homework",
+    types: ["homework"],
+    items: [
+      { title: "Maths · Exercices 12 à 18", value: "lun." },
+      { title: "Français · Dissertation", value: "mar." },
+      { title: "Histoire · Fiche de révision", value: "mer." },
+      { title: "Anglais · Expression écrite", value: "jeu." },
+      { title: "SVT · Compte rendu de TP", value: "ven." },
+      { title: "Physique · DM n°4", value: "lun." },
+    ],
+  },
+  {
+    id: "grade",
+    label: "Magic_Setup_Step_Grades",
+    types: ["grade"],
+    items: [
+      { title: "Mathématiques", value: "16,5" },
+      { title: "Français", value: "14" },
+      { title: "Histoire-Géographie", value: "12,5" },
+      { title: "Physique-Chimie", value: "15" },
+      { title: "SVT", value: "17" },
+      { title: "Anglais", value: "18" },
+    ],
+  },
+  {
+    id: "news",
+    label: "Magic_Setup_Step_News",
+    types: ["news"],
+    items: [
+      { title: "Sortie au musée d'Orsay", value: "12 mars" },
+      { title: "Réunion parents-professeurs", value: "18 mars" },
+      { title: "Semaine de l'orientation", value: "24 mars" },
+    ],
+  },
+  {
+    id: "message",
+    label: "Magic_Setup_Step_Messages",
+    types: ["message"],
+    items: [
+      { title: "M. Lefèvre · Changement de salle", value: "hier" },
+      { title: "Vie scolaire · Carnet de liaison", value: "lun." },
+    ],
+  },
+  {
+    id: "life",
+    label: "Magic_Setup_Step_Life",
+    types: ["absence", "punishment", "observation"],
+    items: [
+      { title: "Absence justifiée", value: "2 h" },
+      { title: "Retard", value: "10 min" },
+      { title: "Observation · Travail sérieux", value: "mar." },
+    ],
+  },
+];
+
 const ORDER: SourceType[] = ["homework", "grade", "news", "message", "absence", "punishment", "observation"];
 
 export function simulateMagicSetup(scenario: SetupScenario): () => void {

@@ -1,0 +1,7 @@
+{
+  "name": "papillon-shader",
+  "platforms": ["apple"],
+  "apple": {
+    "modules": ["PapillonShaderModule"]
+  }
+}
