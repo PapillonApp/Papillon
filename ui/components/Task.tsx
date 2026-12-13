@@ -32,7 +32,6 @@ interface TaskProps {
   completed: boolean;
   hasAttachments: boolean;
   isCustom?: boolean;
-  magic?: string;
   onToggle: () => void;
   onPress?: () => void;
 }
@@ -66,7 +65,6 @@ const Task: React.FC<TaskProps> = React.memo(({
   completed,
   hasAttachments,
   isCustom = false,
-  magic,
   onToggle,
   onPress
 }) => {
@@ -135,28 +133,7 @@ const Task: React.FC<TaskProps> = React.memo(({
 
           {/* Bottom */}
           <Stack animated layout={listLayout} direction="horizontal" gap={8} hAlign='center'>
-            <Stack inline flex hAlign='start' vAlign='center'>
-              {/* Magic */}
-              {magic && (
-                <Dynamic animated>
-                  <Stack
-                    animated
-                    direction="horizontal"
-                    gap={6}
-                    hAlign='center'
-                    vAlign='center'
-                    padding={[12, 6]}
-                    radius={12}
-                    backgroundColor={tintedColor + "20"}
-                  >
-                    <Papicons name='sparkles' size={22} color={tintedColor} style={{ marginLeft: -2 }} />
-                    <Typography color={tintedColor} variant='body1' weight='semibold'>
-                      {magic}
-                    </Typography>
-                  </Stack>
-                </Dynamic>
-              )}
-            </Stack>
+            <Stack inline flex hAlign='start' vAlign='center' />
             <Stack animated layout={listLayout} radius={300} inline hAlign='end' vAlign='center' style={{ overflow: Platform.OS === "android" ? "hidden" : undefined }}>
               <ListTouchable scaleTo={0.8} animated layout={listLayout} onPress={onToggle}>
                 <Stack

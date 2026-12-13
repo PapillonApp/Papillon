@@ -8,7 +8,6 @@ import { PapillonAppearIn, PapillonAppearOut } from '@/ui/utils/Transition';
 import { getSubjectName } from "@/utils/subjects/name";
 import { getSubjectEmoji } from "@/utils/subjects/emoji";
 import { getSubjectColor } from "@/utils/subjects/colors";
-import { useMagicPrediction } from '../hooks/useMagicPrediction';
 import { Link } from 'expo-router';
 import { getHomeworkRouteId } from '@/database/useHomework';
 
@@ -28,7 +27,6 @@ const TaskItem = memo(
     setAsDone
   }: TaskItemProps) => {
     const cleanContent = useMemo(() => item.content.replace(/<[^>]*>/g, ""), [item.content]);
-    const magic = useMagicPrediction(cleanContent);
 
     return (
       <Reanimated.View
@@ -55,7 +53,6 @@ const TaskItem = memo(
               completed={item.isDone}
               hasAttachments={item.attachments.length > 0}
               isCustom={item.custom}
-              magic={magic}
               onToggle={() => setAsDone(item, !item.isDone)}
             />
           </Link.Trigger>

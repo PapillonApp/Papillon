@@ -12,8 +12,6 @@ import i18n from '@/utils/i18n';
 import { checkConsent } from '@/utils/logger/consent';
 import { warn } from '@/utils/logger/logger';
 import { posthog } from '@/utils/logger/posthog';
-import ModelManager from '@/utils/magic/ModelManager';
-import { MAGIC_AVAILABLE } from '@/utils/magic/tflite';
 import { FONT_CONFIG } from '@/constants/LayoutScreenOptions';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
@@ -25,7 +23,6 @@ export function useAppInitialization() {
 
   // Settings
   const customLanguage = useSettingsStore(state => state.personalization.language);
-  const magicEnabled = useSettingsStore(state => state.personalization.magicEnabled);
   const selectedTheme = useSettingsStore(state => state.personalization.theme);
   const mutateProperty = useSettingsStore(state => state.mutateProperty);
 
@@ -115,13 +112,6 @@ export function useAppInitialization() {
       subscription.remove();
     };
   }, []);
-
-  // Magic/ModelManager Initialization
-  useEffect(() => {
-    if (MAGIC_AVAILABLE && magicEnabled) {
-      ModelManager.safeInit();
-    }
-  }, [magicEnabled]);
 
   // PostHog Consent Sync
   useEffect(() => {

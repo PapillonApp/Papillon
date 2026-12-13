@@ -47,14 +47,12 @@ export interface Personalization {
   useMaterialYou?: boolean;
   iOSBottomAccessoryEnabled?: boolean;
   showTabBarLabels?: boolean;
-  magicEnabled?: boolean;
   hideNameOnHomeScreen?: boolean;
   showAlertAtLogin?: boolean;
   showDevMode?: boolean;
   mockDataEnabled?: boolean;
   liveActivityTestMode?: boolean;
   liveActivitiesEnabled?: boolean;
-  magicModelURL?: string;
   language?: string | null;
   // Legacy global wallpaper, read as the fallback for accounts without their own entry
   wallpaper?: Wallpaper | null;
