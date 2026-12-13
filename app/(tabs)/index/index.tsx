@@ -10,7 +10,10 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAccountStore } from '@/stores/account';
 import { useSettingsStore } from '@/stores/settings';
 import { checkConsent } from '@/utils/logger/consent';
-import { ensureMagicIndex, scheduleMagicIndex } from '@/utils/magic/index/queue';
+import { useMagicIndexStore } from '@/stores/magicIndex';
+import { useExperiment } from '@/utils/devmode/experiments';
+import { ensureMagicIndex, scheduleMagicIndex, shouldShowMagicSetup } from '@/utils/magic/index/queue';
+import { isMagicWorking } from '@/utils/magic/progress';
 import { Animation } from '@/ui/utils/Animation';
 
 import HomeHeader from './atoms/HomeHeader';
@@ -21,6 +24,7 @@ import { useHomeData } from './hooks/useHomeData';
 import { useTimetableWidgetData } from './hooks/useTimetableWidgetData';
 import { useTimetableWidgetTitle } from './hooks/useTimetableWidgetTitle';
 import HomeTimeTableWidget from './widgets/timetable';
+import MagicStatusWidget from './widgets/MagicStatus';
 import GradesWidget from './widgets/Grades';
 import { usePeriodsData } from '../grades/hooks/usePeriodsData';
 import { useGradesData } from '../grades/hooks/useGradesData';
@@ -88,7 +92,7 @@ const HomeScreen = () => {
     }
     const subscription = AppState.addEventListener("change", state => {
       if (state === "active") {
-        scheduleMagicIndex(3000, { respectDebounce: true });
+        scheduleMagicIndex(3000, { respectDebounce: true, reason: "foreground" });
       }
     });
     return () => subscription.remove();
@@ -114,9 +118,12 @@ const HomeScreen = () => {
       if (!welcomeModalSeen) {
         mutateSettings("personalization", { welcomeModalSeen: true });
         router.navigate("/(modals)/welcome");
+        return;
       }
 
-      if (Platform.OS === "ios") {
+      if (shouldShowMagicSetup(account.id)) {
+        router.navigate("/(modals)/magic-setup");
+      } else if (Platform.OS === "ios") {
         ensureMagicIndex(account.id);
       }
     })();
@@ -146,12 +153,24 @@ const HomeScreen = () => {
   }, [refresh, refreshGrades]);
   const gradesWidgetHidden = grades.length === 0;
 
+  const magicEnabled = useExperiment("magic");
+  const magicPhase = useMagicIndexStore(state => state.phase);
+  const magicVisible = Platform.OS === "ios" && magicEnabled && (isMagicWorking(magicPhase) || magicPhase === "error");
+  const renderMagic = React.useCallback(() => <MagicStatusWidget />, []);
+
   const renderTimeTable = React.useCallback(() => <HomeTimeTableWidget courses={courses} />, [courses]);
   const renderGrades = React.useCallback(
     () => <GradesWidget history={history} averages={averages} />,
     [history, averages]
   );
   const data: HomeWidgetItem[] = React.useMemo(() => [
+    {
+      icon: <Papicons name={"Sparkles"} />,
+      title: t("Magic_Status_Title"),
+      redirect: "(modals)/magic-status",
+      hidden: !magicVisible,
+      render: renderMagic
+    },
     {
       icon: <Papicons name={"Calendar"} />,
       title: timetableTitle,
@@ -166,7 +185,7 @@ const HomeScreen = () => {
       hidden: gradesWidgetHidden,
       render: renderGrades
     }
-  ], [courses.length, gradesWidgetHidden, renderGrades, renderTimeTable, timetableTitle]);
+  ], [courses.length, gradesWidgetHidden, magicVisible, renderGrades, renderMagic, renderTimeTable, timetableTitle]);
 
   const visibleWidgets = React.useMemo(
     () => data.filter(item => !item.hidden && (!item.dev || __DEV__)),

@@ -152,6 +152,24 @@ function RootNavigatorContent() {
           }}
         />
         <Stack.Screen
+          name="(modals)/magic-status"
+          options={{
+            presentation: Platform.OS === "android" ? "card" : "formSheet",
+            headerLargeTitle: false,
+            headerTitle: t("Magic_Status_Title"),
+            ...androidHeaderProps,
+          }}
+        />
+        <Stack.Screen
+          name="(modals)/magic-setup"
+          options={{
+            headerShown: false,
+            presentation: "modal",
+            gestureEnabled: false,
+            ...androidHeaderProps,
+          }}
+        />
+        <Stack.Screen
           name="(modals)/welcome"
           options={{
             headerShown: false,

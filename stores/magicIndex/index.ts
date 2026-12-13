@@ -6,6 +6,8 @@ export type MagicIndexPhase = "idle" | "collecting" | "analyzing" | "linking" | 
 
 export type MagicIndexProgress = Record<SourceType, { done: number; total: number }>;
 
+export type MagicRunReason = "first" | "sync" | "opening" | "foreground" | "manual";
+
 const emptyProgress = (): MagicIndexProgress => ({
   homework: { done: 0, total: 0 },
   grade: { done: 0, total: 0 },
@@ -19,12 +21,15 @@ const emptyProgress = (): MagicIndexProgress => ({
 type MagicIndexState = {
   phase: MagicIndexPhase;
   engine: "model" | "rules";
+  reason: MagicRunReason;
+  startedAt?: number;
+  analyzingSince?: number;
   progress: MagicIndexProgress;
   links: number;
   revision: number;
   lastRunAt?: number;
   error?: string;
-  start: (engine: "model" | "rules") => void;
+  start: (engine: "model" | "rules", reason?: MagicRunReason) => void;
   setTotals: (totals: Partial<Record<SourceType, number>>) => void;
   advance: (type: SourceType, count: number) => void;
   setPhase: (phase: MagicIndexPhase, error?: string) => void;
@@ -34,17 +39,19 @@ type MagicIndexState = {
 export const useMagicIndexStore = create<MagicIndexState>(set => ({
   phase: "idle",
   engine: "rules",
+  reason: "manual",
   progress: emptyProgress(),
   links: 0,
   revision: 0,
-  start: engine => set({ phase: "collecting", engine, progress: emptyProgress(), error: undefined }),
+  start: (engine, reason = "manual") =>
+    set({ phase: "collecting", engine, reason, progress: emptyProgress(), error: undefined, startedAt: Date.now(), analyzingSince: undefined }),
   setTotals: totals =>
     set(state => {
       const progress = { ...state.progress };
       for (const [type, total] of Object.entries(totals) as [SourceType, number][]) {
         progress[type] = { done: 0, total };
       }
-      return { progress, phase: "analyzing" };
+      return { progress, phase: "analyzing", analyzingSince: Date.now() };
     }),
   advance: (type, count) =>
     set(state => ({

@@ -149,7 +149,7 @@ beforeEach(() => {
   jest.resetModules();
   Object.assign(mockState, {
     appListeners: [],
-    kv: new Map(),
+    kv: new Map([["papillon-experiments", new Map<string, unknown>([["magic", true]])]]),
     entries: new Map(),
     overrides: [],
     vectors: new Map(),
@@ -313,6 +313,15 @@ describe("magic index queue", () => {
     await queue.runMagicIndex({ relinkOnly: true });
     expect(embed).toHaveBeenCalledTimes(1);
     expect([...mockState.vectors.values()].every(vector => vector.vector.length === 4)).toBe(true);
+  });
+
+  it("does nothing until Magic is turned on in dev mode", async () => {
+    mockState.kv.get("papillon-experiments")?.set("magic", false);
+    await queue.runMagicIndex();
+    queue.ensureMagicIndex("student");
+    await flush();
+    expect(mockState.entries.size).toBe(0);
+    expect(queue.shouldShowMagicSetup("student")).toBe(false);
   });
 
   it("does nothing outside iOS", async () => {

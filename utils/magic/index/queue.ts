@@ -24,7 +24,8 @@ import { getManager } from "@/services/shared";
 import { Attendance } from "@/services/shared/attendance";
 import { Period, PeriodGrades } from "@/services/shared/grade";
 import { useAccountStore } from "@/stores/account";
-import { useMagicIndexStore } from "@/stores/magicIndex";
+import { isExperimentEnabled } from "@/utils/devmode/experiments";
+import { MagicRunReason, useMagicIndexStore } from "@/stores/magicIndex";
 import { generateId } from "@/utils/generateId";
 import { getCurrentPeriod } from "@/utils/grades/helper/period";
 import { error, warn } from "@/utils/logger/logger";
@@ -48,16 +49,17 @@ const meta = createMMKV({ id: "magic-index-meta" });
 
 
 let running: Promise<void> | undefined;
-let rerun: { refresh?: RefreshMode } | undefined;
+let rerun: { refresh?: RefreshMode; reason?: MagicRunReason } | undefined;
 let cancelled = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let lastRun = 0;
 let report: RunReport | undefined;
 
-const newReport = (refresh: RefreshMode | undefined, engine: "model" | "rules", flags: MagicFlags): RunReport => ({
+const newReport = (options: RunOptions, engine: "model" | "rules", flags: MagicFlags): RunReport => ({
   id: generateId(String(Date.now())),
   startedAt: Date.now(),
-  refresh,
+  reason: options.reason ?? "manual",
+  refresh: options.refresh,
   engine,
   outcome: "done",
   phases: {},
@@ -102,7 +104,7 @@ const currentPeriods = (periods: Period[]): Period[] => {
   return [...byAccount.values()].map(getCurrentPeriod).filter((period): period is Period => period !== undefined);
 };
 
-async function readSnapshot(now: Date): Promise<SourceSnapshot> {
+export async function readMagicSnapshot(now: Date): Promise<SourceSnapshot> {
   const db = getDatabaseInstance();
   const today = startOfDay(now);
   const courseStart = today - 21 * DAY_MS;
@@ -148,6 +150,8 @@ async function readSnapshot(now: Date): Promise<SourceSnapshot> {
 }
 
 export type RefreshMode = "full" | "light";
+
+export type RunOptions = { refresh?: RefreshMode; relinkOnly?: boolean; reason?: MagicRunReason };
 
 async function backfill(now: Date, mode: RefreshMode): Promise<void> {
   const manager = getManager(true);
@@ -410,13 +414,13 @@ async function link(snapshot: SourceSnapshot, texts: Map<string, string>, now: D
   store.committed(graph.links.length);
 }
 
-async function run(options: { refresh?: RefreshMode; relinkOnly?: boolean }): Promise<void> {
+async function run(options: RunOptions): Promise<void> {
   const store = useMagicIndexStore.getState();
   const flags = getMagicFlags();
   const modelReady = isModelReady() && !flags.forceRules;
   cancelled = false;
-  report = newReport(options.refresh, modelReady ? "model" : "rules", flags);
-  store.start(modelReady ? "model" : "rules");
+  report = newReport(options, modelReady ? "model" : "rules", flags);
+  store.start(modelReady ? "model" : "rules", options.reason);
 
   const subscription = AppState.addEventListener("change", state => {
     if (state === "background") {
@@ -430,7 +434,7 @@ async function run(options: { refresh?: RefreshMode; relinkOnly?: boolean }): Pr
       await timed("backfill", () => backfill(now, options.refresh!));
     }
 
-    const snapshot = await timed("collect", () => readSnapshot(now));
+    const snapshot = await timed("collect", () => readMagicSnapshot(now));
     const items = collectItems(snapshot, now);
     report.items.collected = items.length;
 
@@ -510,13 +514,15 @@ async function run(options: { refresh?: RefreshMode; relinkOnly?: boolean }): Pr
   }
 }
 
-export function runMagicIndex(options: { refresh?: RefreshMode; relinkOnly?: boolean } = {}): Promise<void> {
-  if (Platform.OS !== "ios") {
+export const isMagicEnabled = () => Platform.OS === "ios" && isExperimentEnabled("magic");
+
+export function runMagicIndex(options: RunOptions = {}): Promise<void> {
+  if (!isMagicEnabled()) {
     return Promise.resolve();
   }
   if (running) {
     const refresh = rerun?.refresh === "full" || options.refresh === "full" ? "full" : rerun?.refresh ?? options.refresh;
-    rerun = { refresh };
+    rerun = { refresh, reason: options.reason ?? rerun?.reason };
     return running;
   }
   running = run(options).finally(() => {
@@ -532,8 +538,11 @@ export function runMagicIndex(options: { refresh?: RefreshMode; relinkOnly?: boo
 
 export function scheduleMagicIndex(
   delayMs = 2000,
-  options: { respectDebounce?: boolean; refresh?: RefreshMode } = {}
+  options: { respectDebounce?: boolean; refresh?: RefreshMode; reason?: MagicRunReason } = {}
 ): void {
+  if (!isMagicEnabled()) {
+    return;
+  }
   if (options.respectDebounce && Date.now() - lastRun < FOREGROUND_DEBOUNCE_MS) {
     return;
   }
@@ -542,7 +551,7 @@ export function scheduleMagicIndex(
   }
   timer = setTimeout(() => {
     timer = undefined;
-    runMagicIndex({ refresh: options.refresh }).catch(e => warn(String(e)));
+    runMagicIndex({ refresh: options.refresh, reason: options.reason }).catch(e => warn(String(e)));
   }, delayMs);
 }
 
@@ -556,7 +565,10 @@ export function clearArbitrationCache(): number {
   return keys.length;
 }
 
-export const resetMagicIndexReady = (accountId: string) => meta.remove(`ready:${accountId}`);
+export const resetMagicIndexReady = (accountId: string) => {
+  meta.remove(`ready:${accountId}`);
+  meta.remove(`setup:${accountId}`);
+};
 
 async function forgetPreviousStudent(accountId: string): Promise<void> {
   const present = new Set(useAccountStore.getState().accounts.map(account => account.id));
@@ -572,21 +584,37 @@ async function forgetPreviousStudent(accountId: string): Promise<void> {
   meta.set("owners", [...new Set([...kept, accountId])].join(","));
 }
 
+async function indexEverything(accountId: string): Promise<void> {
+  await runMagicIndex({ refresh: "full", reason: "first" });
+  if (useMagicIndexStore.getState().phase === "done") {
+    markMagicIndexReady(accountId);
+  }
+}
+
+export async function runFirstMagicIndex(accountId: string): Promise<void> {
+  await forgetPreviousStudent(accountId);
+  await indexEverything(accountId);
+}
+
+export const shouldShowMagicSetup = (accountId: string) =>
+  isMagicEnabled() && !isMagicIndexReady(accountId) && meta.getBoolean(`setup:${accountId}`) !== true;
+
+export const markMagicSetupShown = (accountId: string) => meta.set(`setup:${accountId}`, true);
+
 export function ensureMagicIndex(accountId: string): void {
+  if (!isMagicEnabled()) {
+    return;
+  }
   forgetPreviousStudent(accountId)
     .then(() => {
       if (isMagicIndexReady(accountId)) {
-        scheduleMagicIndex(4000, { respectDebounce: true });
+        scheduleMagicIndex(4000, { respectDebounce: true, reason: "opening" });
         return;
       }
       if (running) {
         return;
       }
-      return runMagicIndex({ refresh: "full" }).then(() => {
-        if (useMagicIndexStore.getState().phase === "done") {
-          markMagicIndexReady(accountId);
-        }
-      });
+      return indexEverything(accountId);
     })
     .catch(e => warn(String(e)));
 }

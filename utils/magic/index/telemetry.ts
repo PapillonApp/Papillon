@@ -1,5 +1,7 @@
 import { createMMKV } from "react-native-mmkv";
 
+import type { MagicRunReason } from "@/stores/magicIndex";
+
 import type { SourceType } from "./types";
 
 const storage = createMMKV({ id: "magic-index-telemetry" });
@@ -50,6 +52,7 @@ export type ModelCall = {
 export type RunReport = {
   id: string;
   startedAt: number;
+  reason?: MagicRunReason;
   finishedAt?: number;
   durationMs?: number;
   refresh?: string;

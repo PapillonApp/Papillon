@@ -1,5 +1,5 @@
-import * as PapillonKit from "@getpapillon/papillonkit";
 import { Papicons } from "@getpapillon/papicons";
+import * as PapillonKit from "@getpapillon/papillonkit";
 import { Href } from "expo-router";
 import { useTheme } from "expo-router/react-navigation";
 import React, { useMemo, useState } from "react";
@@ -13,9 +13,11 @@ import Icon from "@/ui/components/Icon";
 import List from "@/ui/new/List";
 import Typography from "@/ui/new/Typography";
 import { confirmDestructive, useDevAction } from "@/utils/devmode/actions";
+import { setExperimentEnabled, useExperiment } from "@/utils/devmode/experiments";
 import { canEmbed, embeddingDimension } from "@/utils/magic/index/embeddings";
-import { clearArbitrationCache, resetMagicIndexReady, runMagicIndex } from "@/utils/magic/index/queue";
+import { clearArbitrationCache, pauseMagicIndex, resetMagicIndexReady, runMagicIndex } from "@/utils/magic/index/queue";
 import { getMagicFlags, getModelCalls, getRunReports, MagicFlags, setMagicFlag } from "@/utils/magic/index/telemetry";
+import { SETUP_SCENARIOS, SetupScenario } from "@/utils/magic/simulation";
 
 import { devRow, flat, formatMs, formatWhen, INTELLIGENCE_LABELS, OUTCOME_LABELS, PHASE_LABELS } from "./shared";
 
@@ -24,6 +26,13 @@ const FLAG_LABELS: Record<keyof MagicFlags, { title: string; description: string
   skipEmbeddings: { title: "Désactiver les vecteurs", description: "Liens « similaires » par mots uniquement" },
   skipArbitration: { title: "Désactiver l'arbitrage", description: "Le modèle ne tranche plus les liens ambigus" },
   recordPrompts: { title: "Enregistrer les prompts", description: "Garde le texte envoyé et la réponse du modèle" },
+};
+
+const SCENARIO_ICONS: Record<SetupScenario, string> = {
+  model: "Sparkles",
+  rules: "Gears",
+  nothing: "Archive",
+  error: "Cross",
 };
 
 const availability = () => {
@@ -46,6 +55,7 @@ export function useMagicOverviewSections() {
   const accountId = useAccountStore(state => state.lastUsedAccount);
   const [flags, setFlags] = useState(getMagicFlags);
   const { running, run } = useDevAction();
+  const enabled = useExperiment("magic");
 
   const runs = useMemo(() => getRunReports(), [revision]);
   const calls = useMemo(() => getModelCalls(), [revision]);
@@ -55,6 +65,13 @@ export function useMagicOverviewSections() {
     .filter(([, value]) => value.total > 0)
     .map(([type, value]) => `${type} ${value.done}/${value.total}`)
     .join(" · ");
+
+  const toggleMagic = (value: boolean) => {
+    setExperimentEnabled("magic", value);
+    if (!value) {
+      pauseMagicIndex();
+    }
+  };
 
   const toggle = (flag: keyof MagicFlags) => {
     setFlags(setMagicFlag(flag, !flags[flag]));
@@ -116,6 +133,22 @@ export function useMagicOverviewSections() {
 
   return flat(
     <>
+      <List.Section id="brain-switch">
+        <List.SectionTitle>
+          <Papicons name="Butterfly" color={muted} />
+          <List.Label>Fonction en test</List.Label>
+        </List.SectionTitle>
+        <List.Item id="magic-enabled">
+          <Typography variant="action">Activer Magic sur cet appareil</Typography>
+          <Typography variant="body2" color="textSecondary">
+            Éteint par défaut. Allumé, Papillon indexe tout, ouvre l'écran de premier lancement et affiche son avancement sur l'accueil.
+          </Typography>
+          <List.Trailing>
+            <Switch value={enabled} onValueChange={toggleMagic} />
+          </List.Trailing>
+        </List.Item>
+      </List.Section>
+
       <List.Section id="brain-state">
         <List.SectionTitle>
           <Papicons name="Sparkles" color={muted} />
@@ -143,6 +176,30 @@ export function useMagicOverviewSections() {
         {screen("Clock", "Historique des analyses", "Durées, appels, liens créés", "/(dev)/magic-runs", runs.length || undefined)}
         {screen("TextBubble", "Appels au modèle", "Prompts, réponses et latences", "/(dev)/magic-calls", calls.length || undefined)}
         {screen("Code", "Bac à sable IA", "Analyser un texte à la main", "/(dev)/magic-playground")}
+      </List.Section>
+
+      <List.Section id="brain-setup">
+        <List.SectionTitle>
+          <Papicons name="Butterfly" color={muted} />
+          <List.Label>Écran de premier lancement</List.Label>
+        </List.SectionTitle>
+        {screen("Play", "Avec mes données", "Lance la vraie indexation complète", "/(modals)/magic-setup")}
+        {SETUP_SCENARIOS.map(scenario => (
+          <List.Item key={scenario.id} id={`setup-${scenario.id}`} href={`/(modals)/magic-setup?simulate=${scenario.id}` as Href}>
+            <List.Leading>
+              <Icon>
+                <Papicons name={SCENARIO_ICONS[scenario.id]} />
+              </Icon>
+            </List.Leading>
+            <Typography variant="action">{scenario.label}</Typography>
+            <Typography variant="body2" color="textSecondary">
+              Simulation, ne touche pas à l'index
+            </Typography>
+            <List.Trailing>
+              <Disclosure />
+            </List.Trailing>
+          </List.Item>
+        ))}
       </List.Section>
 
       <List.Section id="brain-actions">
