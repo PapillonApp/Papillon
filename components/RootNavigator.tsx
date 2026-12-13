@@ -24,6 +24,7 @@ const DEVMODE_SUBSCREENS = [
   { name: "(dev)/papillonkit", title: "PapillonKit" },
   { name: "(dev)/papillonkit-tests", title: "Tests PapillonKit" },
   { name: "(dev)/magic", title: "Papillon Magic+" },
+  { name: "(dev)/magic-views", title: "Vues Magic" },
 ];
 
 function RootNavigatorContent() {
@@ -141,6 +142,15 @@ function RootNavigatorContent() {
             contentStyle: {
               backgroundColor: runsIOS26 ? "transparent" : undefined,
             },
+          }}
+        />
+        <Stack.Screen
+          name="(modals)/magic-setup"
+          options={{
+            headerShown: false,
+            presentation: "modal",
+            gestureEnabled: false,
+            ...androidHeaderProps,
           }}
         />
         <Stack.Screen

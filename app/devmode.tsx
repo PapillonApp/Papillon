@@ -338,6 +338,22 @@ export default function DevMode() {
               </List.Trailing>
             </List.Item>
           ) : null}
+          {Platform.OS === "ios" ? (
+            <List.Item href="/(dev)/magic-views">
+              <List.Leading>
+                <Icon>
+                  <Papicons name="Butterfly" />
+                </Icon>
+              </List.Leading>
+              <Typography variant="action">Vues Magic</Typography>
+              <Typography variant="body2" color="textSecondary">
+                Simuler la carte Magic et l'écran de lancement
+              </Typography>
+              <List.Trailing>
+                <Disclosure />
+              </List.Trailing>
+            </List.Item>
+          ) : null}
           {MAGIC_AVAILABLE ? (
             <List.Item href="/(dev)/magic">
               <List.Leading>
