@@ -37,8 +37,11 @@ beforeEach(() => {
 describe("runBackgroundRefresh", () => {
   it("refreshes the timetable, grades and news", async () => {
     jest.useFakeTimers({ now: new Date(2026, 11, 14, 6, 45), doNotFake: ["nextTick", "setImmediate"] });
-    await expect(runBackgroundRefresh(() => false)).resolves.toBe(true);
+    const result = await runBackgroundRefresh(() => false);
+    expect(result.success).toBe(true);
     expect(mockState.calls).toEqual(["timetable:50", "periods", "grades", "news"]);
+    expect(result.steps.map(step => step.name)).toEqual(["Connexion", "Emploi du temps, semaine 50", "Notes", "Actualités"]);
+    expect(result.steps.every(step => step.ok && step.ms >= 0)).toBe(true);
   });
 
   it("fetches both weeks when tomorrow is in the next week", async () => {
@@ -49,14 +52,15 @@ describe("runBackgroundRefresh", () => {
 
   it("does nothing without an account", async () => {
     mockState.account = "";
-    await expect(runBackgroundRefresh(() => false)).resolves.toBe(false);
+    await expect(runBackgroundRefresh(() => false)).resolves.toEqual({ success: false, stoppedBy: "noAccount", steps: [] });
     expect(mockState.calls).toEqual([]);
   });
 
   it("stops as soon as the time is up", async () => {
     jest.useFakeTimers({ now: new Date(2026, 11, 14, 6, 45), doNotFake: ["nextTick", "setImmediate"] });
     let remaining = 2;
-    await expect(runBackgroundRefresh(() => remaining-- <= 0)).resolves.toBe(false);
+    const result = await runBackgroundRefresh(() => remaining-- <= 0);
+    expect(result).toEqual(expect.objectContaining({ success: false, stoppedBy: "deadline" }));
     expect(mockState.calls).toEqual(["timetable:50"]);
   });
 
@@ -67,9 +71,12 @@ describe("runBackgroundRefresh", () => {
     expect(mockState.calls).toContain("news");
   });
 
-  it("lets a failing step reject so the task is reported as failed", async () => {
+  it("stops at a failing step and says which one", async () => {
     mockState.failOn = "periods";
-    await expect(runBackgroundRefresh(() => false)).rejects.toThrow("periods failed");
+    const result = await runBackgroundRefresh(() => false);
+    expect(result.success).toBe(false);
+    expect(result.stoppedBy).toBe("error");
+    expect(result.steps.at(-1)).toEqual(expect.objectContaining({ name: "Notes", ok: false, error: expect.stringContaining("periods failed") }));
     expect(mockState.calls).not.toContain("news");
   });
 });

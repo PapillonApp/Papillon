@@ -19,6 +19,7 @@ import { useAndroidHeaderProps } from './AndroidHeaderBackground';
 import MainTabErrorBoundary from '@/ui/components/MainTabErrorBoundary';
 
 const DEVMODE_SUBSCREENS = [
+  { name: "(dev)/background-refresh", title: "Rafraîchissement en fond" },
   { name: "(dev)/logs", title: "Journaux" },
   { name: "(dev)/network", title: "Requêtes réseau" },
   { name: "(dev)/papillonkit", title: "PapillonKit" },
