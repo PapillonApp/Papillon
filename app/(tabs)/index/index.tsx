@@ -158,7 +158,8 @@ const HomeScreen = () => {
 
   const magicEnabled = useExperiment("magic");
   const magicPhase = useMagicIndexStore(state => state.phase);
-  const magicVisible = Platform.OS === "ios" && magicEnabled && (isMagicWorking(magicPhase) || magicPhase === "error");
+  const magicWorking = isMagicWorking(magicPhase);
+  const magicVisible = Platform.OS === "ios" && magicEnabled && (magicWorking || magicPhase === "error");
   const renderMagic = React.useCallback(() => <MagicStatusWidget />, []);
 
   const renderTimeTable = React.useCallback(() => <HomeTimeTableWidget courses={courses} />, [courses]);
@@ -170,7 +171,7 @@ const HomeScreen = () => {
     {
       icon: <Papicons name={"Sparkles"} />,
       title: t("Magic_Status_Title"),
-      redirect: "(modals)/magic-status",
+      redirect: magicWorking ? "(modals)/magic-setup" : "(modals)/magic-status",
       hidden: !magicVisible,
       render: renderMagic
     },
@@ -188,7 +189,7 @@ const HomeScreen = () => {
       hidden: gradesWidgetHidden,
       render: renderGrades
     }
-  ], [courses.length, gradesWidgetHidden, magicVisible, renderGrades, renderMagic, renderTimeTable, timetableTitle]);
+  ], [courses.length, gradesWidgetHidden, magicVisible, magicWorking, renderGrades, renderMagic, renderTimeTable, timetableTitle]);
 
   const visibleWidgets = React.useMemo(
     () => data.filter(item => !item.hidden && (!item.dev || __DEV__)),
