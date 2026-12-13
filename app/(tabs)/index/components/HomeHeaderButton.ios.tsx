@@ -3,11 +3,9 @@ import { useTheme } from "expo-router/react-navigation";
 import { LiquidGlassView } from '@sbaiahmed1/react-native-blur';
 import React from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
-import adjust from "@/utils/adjustColor";
 
 import Typography from '@/ui/components/Typography';
 import { Link } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 
 export interface HomeHeaderButtonItem {
   title: string;
@@ -29,7 +27,7 @@ const HomeHeaderButton: React.FC<HomeHeaderButtonProps> = ({ item }) => {
   return (
     <LiquidGlassView
       glassOpacity={0.4}
-      glassTintColor={adjust(item.color, theme.dark ? -0.8 : 0.9)}
+      glassTintColor={theme.dark ? "#000000" : undefined}
       glassType='regular'
       isInteractive={true}
       style={{
@@ -37,17 +35,6 @@ const HomeHeaderButton: React.FC<HomeHeaderButtonProps> = ({ item }) => {
         borderRadius: 22
       }}
     >
-      <LinearGradient
-        colors={[colors.background + (theme.dark ? "00" : "99"), colors.background + (theme.dark ? "99" : "00")]}
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          borderRadius: 22
-        }}
-      />
 
     <Link
       asChild
@@ -86,8 +73,8 @@ const HomeHeaderButton: React.FC<HomeHeaderButtonProps> = ({ item }) => {
             flex: 1,
             overflow: 'hidden'
           }}>
-            <Typography nowrap variant="h6" color={colors.text + "e5"} style={{ lineHeight: 0 }}>{item.title}</Typography>
-            <Typography nowrap variant="title" color={colors.text + "75"} style={{ lineHeight: 0 }}>{item.description}</Typography>
+            <Typography nowrap variant="h6" color={colors.text} style={{ lineHeight: 0 }}>{item.title}</Typography>
+            <Typography nowrap variant="title" color={colors.text + "b3"} style={{ lineHeight: 0 }}>{item.description}</Typography>
           </View>
         </Pressable>
       </Link.AppleZoom>

@@ -1,7 +1,6 @@
-import { ProgressiveBlurView } from '@sbaiahmed1/react-native-blur';
 import { t } from 'i18next';
 import React from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from "expo-router/react-navigation";
 
@@ -19,29 +18,6 @@ const HomeTopBar = ({ height = 56, loading }: { height?: number, loading?: boole
 
   return (
     <>
-      {Platform.OS === "ios" && (
-        <View
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            height: height + insets.top,
-            zIndex: 10,
-            overflow: "hidden",
-          }}
-        >
-          <ProgressiveBlurView
-            blurAmount={10}
-            blurType="systemUltraThinMaterial"
-            direction="blurredTopClearBottom"
-            startOffset={0}
-            reducedTransparencyFallbackColor="#00000000"
-            style={{ width: "100%", height: "100%" }}
-          />
-        </View>
-      )}
-
       <SafeAreaView
         edges={['left', 'right']}
         style={{
