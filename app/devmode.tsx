@@ -24,6 +24,7 @@ import Icon from "@/ui/components/Icon";
 import List from "@/ui/new/List";
 import Typography from "@/ui/new/Typography";
 import { confirmDestructive, useDevAction } from "@/utils/devmode/actions";
+import { isExperimentEnabled } from "@/utils/devmode/experiments";
 import { fillStoreFromServices } from "@/utils/devmode/fillStore";
 import { warn } from "@/utils/logger/logger";
 import { getServiceName } from "@/utils/services/helper";
@@ -319,6 +320,22 @@ export default function DevMode() {
             <Papicons name="Sparkles" color={muted} />
             <List.Label>Modules</List.Label>
           </List.SectionTitle>
+          {Platform.OS === "ios" ? (
+            <List.Item href="/(dev)/background-refresh">
+              <List.Leading>
+                <Icon>
+                  <Papicons name="Clock" />
+                </Icon>
+              </List.Leading>
+              <Typography variant="action">Rafraîchissement en fond</Typography>
+              <Typography variant="body2" color="textSecondary">
+                {isExperimentEnabled("backgroundRefresh") ? "Activé sur cet appareil" : "Éteint, historique des réveils"}
+              </Typography>
+              <List.Trailing>
+                <Disclosure />
+              </List.Trailing>
+            </List.Item>
+          ) : null}
           {Platform.OS === "ios" && PapillonKit.isSupported ? (
             <List.Item href="/(dev)/papillonkit">
               <List.Leading>
