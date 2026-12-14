@@ -209,7 +209,7 @@ const homeworkItem = (text: string): SourceItem<"homework"> =>
   ])[0];
 
 describe("analyzers", () => {
-  it("keeps only quotes that exist and clamps estimates", () => {
+  it("only takes the six fields it asks the model for, and clamps them", () => {
     const item = homeworkItem("Apporter votre compas. Faire les exercices 3 et 4 page 42.");
     const facts = homeworkSpec.sanitize(
       {
@@ -218,26 +218,34 @@ describe("analyzers", () => {
         difficulty: 9,
         effortMinutes: 2,
         importance: 2,
-        topics: ["géométrie", "géométrie", "  "],
-        bag: [
-          { emoji: "📐", label: "Compas", quote: "Apporter votre compas" },
-          { emoji: "📘", label: "Livre", quote: "Apporter le livre" },
-        ],
+        topics: ["géométrie", "géométrie", "  ", "angles", "triangles"],
+        bag: [{ emoji: "📘", label: "Livre", quote: "Apporter le livre" }],
         actions: [{ type: "signature", label: "Signer", quote: "signer le carnet" }],
-        resources: [{ label: "p.42", quote: "page 42" }],
         confidence: 4,
       },
       item
     );
     expect(facts.category).toBe("exercice");
     expect(facts.evaluationType).toBe("ds");
+    expect(facts.graded).toBe(true);
     expect(facts.difficulty).toBe(5);
     expect(facts.effortMinutes).toBe(5);
-    expect(facts.topics).toEqual(["géométrie"]);
-    expect(facts.bag.map(thing => thing.label)).toEqual(["Compas"]);
+    expect(facts.topics).toEqual(["géométrie", "angles"]);
+    expect(facts.bag).toEqual([]);
     expect(facts.actions).toEqual([]);
-    expect(facts.resources).toHaveLength(1);
-    expect(facts.confidence).toBe(1);
+    expect(facts.confidence).toBe(0.8);
+    expect(facts.summary).toBe("Apporter votre compas. Faire les exercices 3 et 4 page 42.");
+    expect(Object.keys(homeworkSpec.properties).sort()).toEqual(["category", "difficulty", "effortMinutes", "evaluationType", "importance", "topics"]);
+  });
+
+  it("only sends homework that is not past to the model", () => {
+    const now = at(16, 10);
+    expect(homeworkSpec.modelWorthy?.({ ...homeworkItem("Ex 1"), date: at(16, 8) }, now)).toBe(true);
+    expect(homeworkSpec.modelWorthy?.({ ...homeworkItem("Ex 1"), date: at(20) }, now)).toBe(true);
+    expect(homeworkSpec.modelWorthy?.({ ...homeworkItem("Ex 1"), date: at(10) }, now)).toBe(false);
+    for (const type of ["absence", "punishment", "observation"] as const) {
+      expect(SPECS[type].modelWorthy?.({} as never, now)).toBe(false);
+    }
   });
 
   it("falls back to rules without the model", () => {
@@ -249,7 +257,7 @@ describe("analyzers", () => {
 
   it("splits work by batch size and prompt budget", () => {
     const items = Array.from({ length: 7 }, (_, index) => homeworkItem(`Exercice ${index}`));
-    expect(batches(items, homeworkSpec).map(batch => batch.length)).toEqual([3, 3, 1]);
+    expect(batches([...items, ...items], homeworkSpec).map(batch => batch.length)).toEqual([8, 6]);
     const wide = { ...homeworkSpec, batchSize: 10, describe: () => "x".repeat(2500) };
     expect(batches(items.slice(0, 5), wide).map(batch => batch.length)).toEqual([2, 2, 1]);
   });

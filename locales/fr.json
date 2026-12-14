@@ -284,6 +284,7 @@
   "Magic_Status_Collect_attendance": "Je récupère ta vie scolaire",
   "Magic_Status_Collect_Count": "Étape {{done}} sur {{total}}",
   "Magic_Status_Fetched": "{{ok}} récupérations sur {{total}}",
+  "Magic_Status_Reason_enrich": "pour affiner l'analyse avec Apple Intelligence",
   "Home_Widgets_Empty_Title": "Rien à afficher",
   "Home_Widgets_Empty_Description": "Il n'y a rien à afficher ici pour le moment.",
   "Home_Widget_NoCourses": "Aucun cours à venir",

@@ -207,6 +207,7 @@ const reasonFromText = (text: string): AbsenceFacts["reasonCategory"] =>
 export const absenceSpec: AnalyzerSpec<"absence"> = {
   type: "absence",
   batchSize: 8,
+  modelWorthy: () => false,
   instructions: "Chaque élément est le motif d'une absence. Classe le motif et résume-le.",
   properties: {
     reasonCategory: enumSchema(REASONS),
@@ -226,6 +227,7 @@ export const absenceSpec: AnalyzerSpec<"absence"> = {
 export const punishmentSpec: AnalyzerSpec<"punishment"> = {
   type: "punishment",
   batchSize: 3,
+  modelWorthy: () => false,
   instructions:
     "Chaque élément est une sanction ou une punition. Estime sa gravité, le travail demandé et si une signature des parents est requise.",
   properties: {
@@ -276,6 +278,7 @@ const observationFromType = (item: SourceItem<"observation">): ObservationFacts 
 export const observationSpec: AnalyzerSpec<"observation"> = {
   type: "observation",
   batchSize: 6,
+  modelWorthy: () => false,
   instructions: "Chaque élément est une observation de la vie scolaire. Dis si elle est positive et classe-la.",
   properties: {
     kind: enumSchema(OBSERVATION_KINDS),

@@ -31,7 +31,16 @@ import { getCurrentPeriod } from "@/utils/grades/helper/period";
 import { error, warn } from "@/utils/logger/logger";
 
 import { applyOverrides, SPECS, toEntry } from "./analyzers";
-import { AnalyzerContext, batches, CallRecord, intSchema, isModelReady, runBatch, withModelTimeout } from "./analyzers/shared";
+import {
+  AnalyzerContext,
+  batches,
+  CallRecord,
+  intSchema,
+  isContentError,
+  isModelReady,
+  runBatch,
+  withModelTimeout,
+} from "./analyzers/shared";
 import { startOfDay } from "./dates";
 import { canEmbed, embeddingDimension, embedTexts } from "./embeddings";
 import { Ambiguity, buildGraph } from "./linker";
@@ -154,7 +163,7 @@ export async function readMagicSnapshot(now: Date): Promise<SourceSnapshot> {
 
 export type RefreshMode = "full" | "light";
 
-export type RunOptions = { refresh?: RefreshMode; relinkOnly?: boolean; reason?: MagicRunReason };
+export type RunOptions = { refresh?: RefreshMode; relinkOnly?: boolean; reason?: MagicRunReason; useModel?: boolean };
 
 const STEP_TIMEOUT_MS = 25_000;
 const TIMETABLE_WEEKS = [-3, 4];
@@ -278,52 +287,94 @@ async function analyzeType<T extends SourceType>(
   type: T,
   items: SourceItem<T>[],
   context: AnalyzerContext,
-  modelReady: boolean,
+  model: { available: boolean; now: boolean },
   existing: Map<string, EntryData>,
   overrides: Map<string, Record<string, unknown>>
 ): Promise<void> {
   const spec = SPECS[type];
   const store = useMagicIndexStore.getState();
+  const today = new Date();
+  const worthy = (item: SourceItem<T>) => model.available && (spec.modelWorthy?.(item, today) ?? true);
 
-  for (const batch of modelReady ? batches(items, spec) : [items]) {
-    if (cancelled) {
-      return;
+  const keyOf = (item: SourceItem<T>) => `${item.subjectKey ?? ""}|${item.text}`;
+  const refused = new Set<string>();
+
+  const ask = async (batch: SourceItem<T>[]): Promise<Map<string, FactsBySource[T]>> => {
+    if (cancelled || modelFailures >= MAX_MODEL_FAILURES) {
+      return new Map();
     }
-    let results = new Map<string, FactsBySource[T]>();
-    if (modelReady && modelFailures < MAX_MODEL_FAILURES) {
-      try {
-        results = await runBatch(spec, batch, context);
-        modelFailures = 0;
-      } catch (e) {
+    try {
+      const results = await runBatch(spec, batch, context);
+      modelFailures = 0;
+      return results;
+    } catch (e) {
+      if (!isContentError(e)) {
         modelFailures++;
         warn(`Magic ${type} batch failed: ${String(e)}`);
+        return new Map();
       }
+      if (batch.length === 1) {
+        refused.add(keyOf(batch[0]));
+        warn(`Magic ${type} refused by the model: ${String(e)}`);
+        return new Map();
+      }
+      const half = Math.ceil(batch.length / 2);
+      const first = await ask(batch.slice(0, half));
+      const second = await ask(batch.slice(half));
+      return new Map([...first, ...second]);
     }
+  };
 
+  const write = async (group: SourceItem<T>[], results: Map<string, FactsBySource[T]>) => {
     const now = Date.now();
-    const entries = batch.map(item => {
+    const entries = group.map(item => {
       const fromModel = results.get(item.nodeKey);
       const previousAttempts = existing.get(item.nodeKey)?.contentHash === item.contentHash
         ? existing.get(item.nodeKey)?.attempts ?? 0
         : 0;
+      const attempts = fromModel ? 0 : !worthy(item) || refused.has(keyOf(item)) ? MAX_ATTEMPTS : model.now ? previousAttempts + 1 : 0;
       const facts = applyOverrides(fromModel ?? spec.fallback(item), overrides.get(item.nodeKey));
-      return toEntry(
-        item,
-        facts,
-        fromModel ? "model" : "rules",
-        fromModel ? 0 : modelReady ? previousAttempts + 1 : MAX_ATTEMPTS,
-        now
-      );
+      return toEntry(item, facts, fromModel ? "model" : "rules", attempts, now);
     });
-
     await writeEntries(entries);
-    store.advance(type, batch.length);
+    store.advance(type, group.length);
     if (report) {
       const stats = report.items.byType[type] ?? { stale: 0, model: 0, rules: 0 };
       stats.model += entries.filter(entry => entry.engine === "model").length;
       stats.rules += entries.filter(entry => entry.engine === "rules").length;
       report.items.byType[type] = stats;
     }
+  };
+
+  const groups = new Map<string, SourceItem<T>[]>();
+  const rest: SourceItem<T>[] = [];
+  for (const item of items) {
+    if (!model.now || !worthy(item)) {
+      rest.push(item);
+      continue;
+    }
+    groups.set(keyOf(item), [...(groups.get(keyOf(item)) ?? []), item]);
+  }
+
+  for (const batch of batches([...groups.values()].map(group => group[0]), spec)) {
+    if (cancelled) {
+      return;
+    }
+    const answers = new Map<string, FactsBySource[T]>();
+    const results = await ask(batch);
+    for (const representative of batch) {
+      const facts = results.get(representative.nodeKey);
+      if (facts) {
+        for (const item of groups.get(keyOf(representative)) ?? []) {
+          answers.set(item.nodeKey, facts);
+        }
+      }
+    }
+    await write(batch.flatMap(representative => groups.get(keyOf(representative)) ?? []), answers);
+  }
+
+  if (rest.length > 0 && !cancelled) {
+    await write(rest, new Map());
   }
 }
 
@@ -556,7 +607,7 @@ async function run(options: RunOptions): Promise<void> {
           type,
           typed,
           { examples: examplesFor(type, overridesList, existing), record: recordModelCall(type), keepTranscript: flags.recordPrompts },
-          modelReady,
+          { available: modelReady, now: modelReady && options.useModel !== false },
           existing,
           overrides
         )
@@ -660,9 +711,10 @@ async function forgetPreviousStudent(accountId: string): Promise<void> {
 }
 
 async function indexEverything(accountId: string): Promise<void> {
-  await (running ?? runMagicIndex({ refresh: "full", reason: "first" }));
+  await (running ?? runMagicIndex({ refresh: "full", reason: "first", useModel: false }));
   if (useMagicIndexStore.getState().phase === "done") {
     markMagicIndexReady(accountId);
+    scheduleMagicIndex(500, { reason: "enrich" });
   }
 }
 
@@ -672,7 +724,7 @@ export async function runFirstMagicIndex(accountId: string): Promise<void> {
 }
 
 export const shouldShowMagicSetup = (accountId: string) =>
-  isMagicEnabled() && !isMagicIndexReady(accountId) && meta.getBoolean(`setup:${accountId}`) !== true;
+  isMagicEnabled() && meta.getBoolean(`setup:${accountId}`) !== true;
 
 export const markMagicSetupShown = (accountId: string) => meta.set(`setup:${accountId}`, true);
 

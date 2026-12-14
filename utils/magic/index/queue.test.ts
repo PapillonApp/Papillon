@@ -198,12 +198,14 @@ beforeEach(() => {
     embed: undefined,
     dimension: null,
   });
+  jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate"] });
   queue = require("./queue");
   store = require("@/stores/magicIndex").useMagicIndexStore;
   telemetry = require("./telemetry");
 });
 
 afterEach(() => {
+  jest.clearAllTimers();
   jest.useRealTimers();
 });
 
@@ -232,7 +234,7 @@ describe("magic index queue", () => {
 
   it("falls back to rules when the model fails and retries a bounded number of times", async () => {
     mockState.onGenerate = () => {
-      throw new Error("guardrail violation");
+      throw new Error("The model is busy");
     };
     await queue.runMagicIndex();
     const first = [...mockState.entries.values()];
@@ -295,7 +297,7 @@ describe("magic index queue", () => {
     };
     await queue.runMagicIndex();
     expect(batches).toBe(1);
-    expect(mockState.entries.size).toBe(3);
+    expect(mockState.entries.size).toBe(8);
     expect(mockState.graphWrites).toBe(0);
     expect(store.getState().phase).toBe("idle");
     expect(telemetry.getRunReports()[0].outcome).toBe("cancelled");
@@ -448,6 +450,76 @@ describe("fetching before indexing", () => {
     unsubscribe();
     expect([...seen]).toEqual(["timetable", "homework", "grades", "news", "messages", "attendance"]);
     expect(store.getState().collect).toBeUndefined();
+  });
+});
+
+describe("speed", () => {
+  it("asks the model once for identical homework", async () => {
+    mockState.homeworks = [homework("a", "Apprendre le vocabulaire", 1), homework("b", "Apprendre le vocabulaire", 2), homework("c", "Lire le chapitre 3", 2)];
+    const prompts: string[] = [];
+    mockState.onGenerate = prompt => {
+      prompts.push(prompt);
+      return answerAll(prompt);
+    };
+    await queue.runMagicIndex();
+    expect(prompts).toHaveLength(1);
+    expect(prompts[0].match(/### Élément/g)).toHaveLength(2);
+    expect([...mockState.entries.values()].every(entry => entry.engine === "model")).toBe(true);
+  });
+
+  it("isolates the one homework the content guardrails refuse", async () => {
+    mockState.homeworks = Array.from({ length: 8 }, (_, index) => homework(`h${index}`, index === 5 ? "Texte sensible" : `Exercice ${index}`));
+    let calls = 0;
+    mockState.onGenerate = prompt => {
+      calls++;
+      if (prompt.includes("Texte sensible")) {
+        throw Object.assign(new Error("Generation failed: (com.apple.SensitiveContentAnalysisML erreur 15.)"), { code: "ERR_INTELLIGENCE_FAILED" });
+      }
+      return answerAll(prompt);
+    };
+    await queue.runMagicIndex();
+    const entries = [...mockState.entries.values()];
+    expect(entries.filter(entry => entry.engine === "model")).toHaveLength(7);
+    expect(mockState.entries.get("homework:h5")).toEqual(expect.objectContaining({ engine: "rules", attempts: 3 }));
+    expect(calls).toBeLessThanOrEqual(7);
+
+    const again = jest.fn(answerAll);
+    mockState.onGenerate = again;
+    await queue.runMagicIndex();
+    expect(again).not.toHaveBeenCalled();
+  });
+
+  it("keeps past homework on the rules without retrying it", async () => {
+    mockState.homeworks = [homework("past", "Exercice passé", -5), homework("next", "Exercice à venir", 2)];
+    const calls = jest.fn(answerAll);
+    mockState.onGenerate = calls;
+    await queue.runMagicIndex();
+    expect(calls).toHaveBeenCalledTimes(1);
+    expect(mockState.entries.get("homework:past")).toEqual(expect.objectContaining({ engine: "rules", attempts: 3 }));
+    await queue.runMagicIndex();
+    expect(calls).toHaveBeenCalledTimes(1);
+  });
+
+  it("makes the first index usable with the rules, then refines it with the model", async () => {
+    jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate"] });
+    const calls = jest.fn(answerAll);
+    mockState.onGenerate = calls;
+    queue.ensureMagicIndex("student");
+    for (let i = 0; i < 10 && !queue.isMagicIndexReady("student"); i++) {
+      await flush();
+    }
+    expect(queue.isMagicIndexReady("student")).toBe(true);
+    expect(calls).not.toHaveBeenCalled();
+    expect([...mockState.entries.values()].every(entry => entry.engine === "rules" && entry.attempts === 0)).toBe(true);
+
+    await jest.advanceTimersByTimeAsync(1000);
+    for (let i = 0; i < 10 && store.getState().phase !== "done"; i++) {
+      await flush();
+    }
+    await jest.runOnlyPendingTimersAsync();
+    expect(calls).toHaveBeenCalledTimes(1);
+    expect([...mockState.entries.values()].every(entry => entry.engine === "model")).toBe(true);
+    expect(telemetry.getRunReports()[0].reason).toBe("enrich");
   });
 });
 

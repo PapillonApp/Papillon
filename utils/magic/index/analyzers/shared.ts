@@ -7,6 +7,11 @@ import { ACTION_TYPES, ActionType, BagThing, FactsBySource, MagicAction, Quoted,
 export const PROMPT_BUDGET = 6000;
 export const MODEL_TIMEOUT_MS = 45_000;
 
+const SPLITTABLE = /ERR_INTELLIGENCE_(GUARDRAIL|REFUSAL|CONTEXT_SIZE|INVALID_OUTPUT)|SensitiveContentAnalysis|guardrail/i;
+
+export const isContentError = (error: unknown): boolean =>
+  SPLITTABLE.test(`${(error as { code?: string } | undefined)?.code ?? ""} ${String(error)}`);
+
 export function withModelTimeout<T>(task: Promise<T>): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`Le modèle n'a pas répondu après ${MODEL_TIMEOUT_MS / 1000} s`)), MODEL_TIMEOUT_MS);
@@ -55,6 +60,7 @@ export type AnalyzerSpec<T extends SourceType> = {
   properties: Record<string, JSONSchema>;
   required: string[];
   describe: (item: SourceItem<T>) => string;
+  modelWorthy?: (item: SourceItem<T>, now: Date) => boolean;
   sanitize: (raw: Record<string, unknown>, item: SourceItem<T>) => FactsBySource[T];
   fallback: (item: SourceItem<T>) => FactsBySource[T];
 };

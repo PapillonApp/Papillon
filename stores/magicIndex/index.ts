@@ -6,7 +6,7 @@ export type MagicIndexPhase = "idle" | "collecting" | "analyzing" | "linking" | 
 
 export type MagicIndexProgress = Record<SourceType, { done: number; total: number }>;
 
-export type MagicRunReason = "first" | "sync" | "opening" | "foreground" | "manual";
+export type MagicRunReason = "first" | "enrich" | "sync" | "opening" | "foreground" | "manual";
 
 export type MagicCollectStep = "timetable" | "homework" | "grades" | "news" | "messages" | "attendance";
 

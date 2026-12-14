@@ -4,7 +4,7 @@ import { getSubjectName } from "@/utils/subjects/name";
 
 import { MESSAGE_DAYS } from "./index/diff";
 import { on20 } from "./index/metrics";
-import { markMagicIndexReady, markMagicSetupShown, readMagicSnapshot, runFirstMagicIndex } from "./index/queue";
+import { isMagicIndexReady, markMagicIndexReady, markMagicSetupShown, readMagicSnapshot, runFirstMagicIndex } from "./index/queue";
 import { plainText, SourceSnapshot } from "./index/sources";
 import type { SourceType } from "./index/types";
 import { SetupScenario, simulateMagicSetup } from "./simulation";
@@ -148,12 +148,14 @@ export function startMagicSetup(accountId: string | undefined, simulate?: SetupS
     return simulateMagicSetup(simulate);
   }
   if (accountId) {
-    const store = useMagicIndexStore.getState();
-    if (store.phase === "done" || store.phase === "error") {
-      store.start(store.engine);
-    }
     markMagicSetupShown(accountId);
-    runFirstMagicIndex(accountId).catch(e => warn(String(e)));
+    if (!isMagicIndexReady(accountId)) {
+      const store = useMagicIndexStore.getState();
+      if (store.phase === "done" || store.phase === "error") {
+        store.start(store.engine);
+      }
+      runFirstMagicIndex(accountId).catch(e => warn(String(e)));
+    }
   }
   return () => undefined;
 }

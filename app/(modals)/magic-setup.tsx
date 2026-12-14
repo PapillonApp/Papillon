@@ -17,6 +17,8 @@ import { MAGIC_AURORA_SHADER } from "@/ui/shaders/magicAurora";
 import { MAGIC_SCANNER_SHADER } from "@/ui/shaders/magicScanner";
 import { warn } from "@/utils/logger/logger";
 import { collectCount } from "@/components/magic/status";
+import { isMagicIndexReady } from "@/utils/magic/index/queue";
+import { isMagicWorking } from "@/utils/magic/progress";
 import { finishMagicSetup, readSetupSections, SetupSection, startMagicSetup } from "@/utils/magic/setup";
 import { SetupScenario, SIMULATED_SECTIONS } from "@/utils/magic/simulation";
 import { useFont } from "@/utils/theme/fonts";
@@ -234,10 +236,19 @@ const Setup = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const accountId = useAccountStore(state => state.lastUsedAccount);
-  const phase = useMagicIndexStore(state => state.phase);
-
   const params = useLocalSearchParams<{ simulate?: SetupScenario }>();
   const simulate = params.simulate;
+  const storePhase = useMagicIndexStore(state => state.phase);
+  const [completed, setCompleted] = useState(
+    () => !simulate && accountId !== undefined && isMagicIndexReady(accountId) && !isMagicWorking(storePhase)
+  );
+  const phase: MagicIndexPhase = completed ? "done" : storePhase;
+
+  useEffect(() => {
+    if (storePhase === "done") {
+      setCompleted(true);
+    }
+  }, [storePhase]);
 
   const [sections, setSections] = useState<SetupSection[]>(simulate ? SIMULATED_SECTIONS : []);
   const collected = phase !== "idle" && phase !== "collecting";
