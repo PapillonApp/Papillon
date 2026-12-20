@@ -384,6 +384,10 @@ export function buildGraph(input: GraphInput): GraphOutput {
     topics.forEach(topic => addTopic(entry.nodeKey, entry.subjectKey, topic));
   }
   for (const evaluation of evaluations.values()) {
+    if (subjectKeys.has(evaluation.subjectKey)) {
+      link(evaluation.key, `subject:${evaluation.subjectKey}`, "about_subject", 1, "rule", "Même matière")
+    }
+
     evaluation.topics.forEach(topic => addTopic(evaluation.key, evaluation.subjectKey, topic));
   }
 
