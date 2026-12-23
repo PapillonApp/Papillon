@@ -3,7 +3,7 @@ import AnimatedPressable from "@/ui/components/AnimatedPressable";
 import { Papicons } from "@getpapillon/papicons";
 import { useTheme } from "expo-router/react-navigation";
 import Typography from "@/ui/components/Typography";
-import { CompactGrade } from "@/ui/components/CompactGrade";
+import CompactGrade from "@/ui/new/CompactGrade";
 import {
   Dimensions,
   ScrollView,
@@ -23,6 +23,7 @@ import TabHeader from "@/ui/components/TabHeader";
 import { useTranslation } from "react-i18next";
 import Button from "@/ui/new/Button";
 import { UnicodeEmojis } from "@/constants/UnicodeEmojis";
+import type { Grade, Subject } from "@/services/shared/grade";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import { PapillonZoomIn, PapillonZoomOut } from "@/ui/utils/Transition";
@@ -276,6 +277,12 @@ export default function EditSubject() {
   const [selectedColor, setSelectedColor] = useState<string>(Colors.find(c => c === String(params.color)) || Colors[0]);
   const [selectedEmoji, setSelectedEmoji] = useState<string>(String(params.emoji));
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const exampleGrade = useMemo(() => ({
+    description: "Exemple d’une note avec la matière",
+    givenAt: new Date(),
+    studentScore: { value: 12.6 },
+    outOf: { value: 20 },
+  }) as Grade, []);
 
   const AvailableEmojis = [
     "📖",
@@ -345,17 +352,13 @@ export default function EditSubject() {
       </SafeHorizontalView>
       <Stack hAlign={"center"} pointerEvents={"none"}>
         <CompactGrade
-          date={new Date()}
-          score={12.6}
-          outOf={20}
-          description={"Exemple d’une note avec la matière"}
-          emoji={selectedEmoji}
-          title={selectedName}
-          color={selectedColor}
+          grade={exampleGrade}
+          subject={{ name: selectedName } as Subject}
+          preview={{ name: selectedName, emoji: selectedEmoji, color: selectedColor }}
         />
       </Stack>
 
-      <Stack gap={10}>
+      <Stack gap={10} style={{ alignItems: "stretch" }}>
         <SafeHorizontalView base={16}>
           <Stack
             gap={5}
@@ -368,15 +371,13 @@ export default function EditSubject() {
           </Stack>
         </SafeHorizontalView>
         <SafeHorizontalView base={16}>
-          <Stack>
-            <OnboardingInput
-              placeholder={"Nom de la matière"}
-              text={selectedName}
-              setText={setSelectedName}
-              icon={"Font"}
-              inputProps={{}}
-            />
-          </Stack>
+          <OnboardingInput
+            placeholder={"Nom de la matière"}
+            text={selectedName}
+            setText={setSelectedName}
+            icon={"Font"}
+            inputProps={{}}
+          />
         </SafeHorizontalView>
         <SafeHorizontalView base={16}>
           <Stack
