@@ -2,7 +2,7 @@ import { ThemeProvider } from "expo-router/react-navigation";
 import * as SystemUI from 'expo-system-ui';
 import { PostHogProvider } from 'posthog-react-native';
 import React, { useEffect, useMemo } from 'react';
-import { Platform, useColorScheme } from 'react-native';
+import { Appearance, Platform, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { DatabaseProvider } from "@/database/DatabaseProvider";
@@ -27,6 +27,11 @@ export function AppProviders({ children }: AppProvidersProps) {
     const color = selectedColorEnum !== null ? AppColors.find(appColor => appColor.colorEnum === selectedColorEnum) : null;
     return color || AppColors[0];
   }, [selectedColorEnum]);
+
+  // Native dialogs and menus follow the native night mode, not the JS theme.
+  useEffect(() => {
+    Appearance.setColorScheme(selectedTheme === 'light' || selectedTheme === 'dark' ? selectedTheme : 'unspecified');
+  }, [selectedTheme]);
 
   // Memoize theme selection to prevent unnecessary re-computations
   const theme = useMemo(() => {
