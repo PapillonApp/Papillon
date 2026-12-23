@@ -63,7 +63,8 @@ export default function TurboSelfLoginWithCredentials() {
     };
   }, [keyboardListeners]);
 
-  const loginTurboself = async (submittedUsername: string, submittedPassword: string) => {
+  const loginTurboself = async (rawUsername: string, submittedPassword: string) => {
+    const submittedUsername = rawUsername.trim();
     try {
       setIsLoggingIn(true);
       const authentification = await authenticateWithCredentials(submittedUsername, submittedPassword, true, false)
@@ -141,7 +142,13 @@ export default function TurboSelfLoginWithCredentials() {
       });
     } catch (error) {
       setIsLoggingIn(false);
-      Alert.alert(t("Alert_Auth_Error"), t("ONBOARDING_ALERT_BAD_CREDENTIALS_TURBOSELF"));
+      // turboself-api prefixes HTTP errors with their status: anything but a 4xx is not about the credentials.
+      const status = error instanceof Error ? Number(error.message.match(/^(\d{3}): /)?.[1]) : NaN;
+      if (status >= 400 && status < 500 && status !== 429) {
+        Alert.alert(t("Alert_Auth_Error"), t("ONBOARDING_ALERT_BAD_CREDENTIALS_TURBOSELF"));
+      } else {
+        Alert.alert(t("Home_Sync_Unavailable_Title", { service: "TurboSelf" }), String(error));
+      }
     }
   }
 
