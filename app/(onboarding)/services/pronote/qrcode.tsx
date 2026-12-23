@@ -25,7 +25,7 @@ import { Services } from "@/stores/account/types";
 import Button from "@/ui/components/Button";
 import Icon from "@/ui/components/Icon";
 import Typography from "@/ui/components/Typography";
-import { URLToBase64 } from "@/utils/attachments/helper";
+import { getProfilePictureBase64 } from "@/utils/attachments/helper";
 import { setPendingPronoteChallenge } from "@/utils/pronote/challenge";
 import { customFetcher } from "@/utils/pronote/fetcher";
 import { GetIdentityFromPronoteUsername } from "@/utils/pronote/name";
@@ -109,10 +109,7 @@ export default function PronoteLoginWithQR() {
       const schoolName = user.establishmentName;
       const className = user.className;
       const { firstName, lastName } = GetIdentityFromPronoteUsername(session.user.name)
-      let pp = "";
-      if (session.user.resources[0].profilePicture?.url) {
-        pp = await URLToBase64(session.user.resources[0].profilePicture?.url)
-      }
+      const pp = await getProfilePictureBase64(session.user.resources[0].profilePicture);
 
       useAccountStore.getState().addAccount({
         id: accountID,

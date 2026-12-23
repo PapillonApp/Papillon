@@ -27,7 +27,7 @@ import ActivityIndicator from "@/ui/components/ActivityIndicator";
 import Stack from "@/ui/components/Stack";
 import Divider from "@/ui/new/Divider";
 import Typography from "@/ui/new/Typography";
-import { URLToBase64 } from "@/utils/attachments/helper";
+import { getProfilePictureBase64 } from "@/utils/attachments/helper";
 import { customFetcher } from "@/utils/pronote/fetcher";
 import { GetIdentityFromPronoteUsername } from "@/utils/pronote/name";
 import uuid from "@/utils/uuid/uuid";
@@ -301,10 +301,7 @@ export default function PronoteENTLogin() {
         const className = session.user.resources[0].className;
         const { firstName, lastName } = GetIdentityFromPronoteUsername(session.user.name)
 
-        let pp = "";
-        if (session.user.resources[0].profilePicture?.url) {
-          pp = await URLToBase64(session.user.resources[0].profilePicture?.url)
-        }
+        const pp = await getProfilePictureBase64(session.user.resources[0].profilePicture);
 
         const auth = {
           accessToken: refresh.token,
