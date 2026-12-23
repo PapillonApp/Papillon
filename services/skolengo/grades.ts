@@ -7,14 +7,8 @@ import { Grade, GradeScore, Period, PeriodGrades, Subject } from "../shared/grad
 export async function fetchSkolengoGradesForPeriod(session: Skolengo, accountId: string, period: string, kid?: Skolengo): Promise<PeriodGrades> {
   const getGrades = async (sessionToUse: Skolengo, kidName?: string): Promise<PeriodGrades> => {
     const subjects = await sessionToUse.GetGradesForPeriod(period)
-    const studentOverall: GradeScore = {
-      value: subjects.reduce((sum, subject) => sum + subject.value, 0) / subjects.length,
-      disabled: false
-    }
-    const classAverage: GradeScore = {
-      value: subjects.reduce((sum, subject) => sum + subject.average, 0) / subjects.length,
-      disabled: false
-    }
+    const studentOverall = getOverallAverage(subjects, "value")
+    const classAverage = getOverallAverage(subjects, "average")
 
     return {
       createdByAccount: accountId,
@@ -65,6 +59,24 @@ export async function fetchSkolengoGradePeriods(session: Skolengo, accountId: st
   return result
 }
 
+// skolengojs reports a missing average as 10/20: a subject without any grade has none.
+function hasGrades(subject: SkolengoSubjects): boolean {
+  return subject.grades.some(grade => grade.isGraded)
+}
+
+function getOverallAverage(subjects: SkolengoSubjects[], key: "value" | "average"): GradeScore {
+  let sum = 0
+  let coefficients = 0
+  for (const subject of subjects.filter(hasGrades)) {
+    sum += (subject[key] / subject.outOf) * 20 * subject.coefficient
+    coefficients += subject.coefficient
+  }
+
+  return coefficients > 0
+    ? { value: sum / coefficients }
+    : { value: 0, disabled: true, status: "N/A" }
+}
+
 function mapSkolengoGrades(grades: SkolengoGrade[], accountId: string, kidName?: string): Grade[] {
   return grades.map(grade => ({
     id: grade.id,
@@ -84,8 +96,8 @@ function mapSkolengoSubjects(subjects: SkolengoSubjects[], accountId: string, ki
   return subjects.map(subject => ({
     id: subject.id,
     name: subject.name,
-    classAverage: { value: subject.average },
-    studentAverage: { value: subject.value },
+    classAverage: hasGrades(subject) ? { value: subject.average } : { value: 0, disabled: true, status: "N/A" },
+    studentAverage: hasGrades(subject) ? { value: subject.value } : { value: 0, disabled: true, status: "N/A" },
     outOf: { value: subject.outOf },
     grades: mapSkolengoGrades(subject.grades, accountId, kidName)
   }))
