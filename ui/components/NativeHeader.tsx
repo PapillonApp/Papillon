@@ -1,4 +1,4 @@
-import { useTheme } from "expo-router/react-navigation";
+import { HeaderBackButton, useTheme } from "expo-router/react-navigation";
 import { useNavigation } from "expo-router";
 import React, { useEffect, useRef } from "react";
 import { Platform, Pressable, PressableProps, PressableStateCallbackType, StyleSheet, View, ViewProps } from "react-native";
@@ -108,7 +108,12 @@ const NativeHeaderSide = React.memo(function NativeHeaderSide({ children, side, 
           marginLeft: side === 'Right' ? 16 : 0,
         } : {},
       ]} {...propsRef.current}>
-        {childrenRef.current}
+        {React.Children.map(childrenRef.current, child =>
+          // HeaderIcon drops the theme colour when tintColor is undefined, leaving a black arrow.
+          React.isValidElement<React.ComponentProps<typeof HeaderBackButton>>(child) && child.type === HeaderBackButton
+            ? React.cloneElement(child, { tintColor: child.props.tintColor ?? theme.colors.text })
+            : child
+        )}
       </View>
     );
 
