@@ -21,10 +21,13 @@ import { formatGradeScoreForDisplay, getGradeDisplayScale } from "@/utils/grades
 
 const CompactGrade = ({
   grade,
-  subject
+  subject,
+  preview
 }: {
   grade: Grade;
   subject: Subject;
+  // Unsaved customisation: bypasses the getters, which write unknown subjects to the store.
+  preview?: { name: string; emoji: string; color: string };
 }) => {
   const theme = useTheme();
 
@@ -35,25 +38,34 @@ const CompactGrade = ({
   );
 
   const subjectName = useMemo(() => {
+    if (preview) {
+      return preview.name;
+    }
     if (subject?.name) {
       return getSubjectName(subject.name);
     }
     return 'Unknown Subject';
-  }, [subject?.name]);
+  }, [subject?.name, preview]);
 
   const subjectEmoji = useMemo(() => {
+    if (preview) {
+      return preview.emoji;
+    }
     if (subject?.name) {
       return getSubjectEmoji(subject.name);
     }
     return '❓';
-  }, [subject?.name]);
+  }, [subject?.name, preview]);
 
   const subjectColor = useMemo(() => {
+    if (preview) {
+      return preview.color;
+    }
     if (subject?.name) {
       return getSubjectColor(subject.name);
     }
     return theme.colors.primary;
-  }, [subject?.name, theme.colors.primary]);
+  }, [subject?.name, theme.colors.primary, preview]);
 
   const tintedTextColor = useMemo(() => {
     return adjust(subjectColor, theme.dark ? 0.5 : -0.5);
