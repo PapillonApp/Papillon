@@ -30,7 +30,9 @@ import {
 } from "@/database/useGrades";
 import {
   addHomeworkToDatabase,
+  getHomeworkRouteId,
   getHomeworksFromCache,
+  getWeekNumberFromDate,
 } from "@/database/useHomework";
 import { addKidToDatabase, getKidsFromCache } from "@/database/useKids";
 import { addNewsToDatabase, getNewsFromCache } from "@/database/useNews";
@@ -463,12 +465,26 @@ export class AccountManager {
     homework: Homework,
     state?: boolean
   ): Promise<Homework> {
+    let target = homework;
+    // A cached homework carries a local id the service does not know.
+    if (homework.fromCache) {
+      const routeId = getHomeworkRouteId(homework);
+      const week = getWeekNumberFromDate(homework.dueDate, new Date().getFullYear());
+      const fresh = (await this.getHomeworks(week)).find(
+        item => !item.fromCache && getHomeworkRouteId(item) === routeId
+      );
+      if (!fresh) {
+        throw new Error("This homework could not be fetched from its service.");
+      }
+      target = fresh;
+    }
+
     return await this.fetchData(
       Capabilities.HOMEWORK,
       async client =>
         client.setHomeworkCompletion
-          ? await client.setHomeworkCompletion(homework, state)
-          : homework,
+          ? await client.setHomeworkCompletion(target, state)
+          : target,
       { multiple: false, clientId: homework.createdByAccount }
     );
   }

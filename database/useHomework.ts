@@ -52,7 +52,7 @@ export async function getHomeworkById(id: string): Promise<SharedHomework | unde
     const { getManager } = await import("@/services/shared");
     const manager = getManager();
     const freshHomeworks = await manager?.getHomeworks(
-      getWeekNumberFromDate(cachedHomework.dueDate)
+      getWeekNumberFromDate(cachedHomework.dueDate, new Date().getFullYear())
     );
     return freshHomeworks?.find(homework => getHomeworkRouteId(homework) === id) ?? cachedHomework;
   } catch (error) {
@@ -148,8 +148,7 @@ export async function getHomeworksFromCache(
 export async function addHomeworkToDatabase(homeworks: SharedHomework[]) {
   const db = getDatabaseInstance();
 
-  const weekNumber = getWeekNumberFromDate(homeworks[0].dueDate);
-  const { start, end } = getDateRangeOfWeek(weekNumber);
+  const { start, end } = getWeekRangeFromDate(homeworks[0].dueDate);
   const dbHomeworks = await db.get<Homework>("homework")
     .query(Q.where("dueDate", Q.between(start.getTime(), end.getTime())))
     .fetch();
@@ -390,6 +389,7 @@ export function parseJsonArray(s: string): unknown[] {
   }
 }
 
-export function getWeekNumberFromDate(date: Date): number {
-  return differenceInCalendarWeeks(date, getFirstWeekStart(date.getFullYear()), { weekStartsOn: 1 }) + 1;
+// Homework is requested by week of the current year: pass that year for a date in January seen from December.
+export function getWeekNumberFromDate(date: Date, year = date.getFullYear()): number {
+  return differenceInCalendarWeeks(date, getFirstWeekStart(year), { weekStartsOn: 1 }) + 1;
 }
