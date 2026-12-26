@@ -63,7 +63,7 @@ export interface Account {
 }
 
 export interface CustomisableSubject {
-  id: string; color: string; emoji: string; name: string 
+  id: string; color: string; emoji: string; name: string
 }
 
 export interface CustomisationStorage {
@@ -134,4 +134,5 @@ export enum Services {
   // 9 is reserved: it was the removed Lannion service, and accounts still using
   // it are signed out (REMOVED_SERVICE_ID in useHomeData). Never reuse it.
   MOCK_DATA = 10,
+  CABANGA,
 }
