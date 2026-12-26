@@ -11,8 +11,8 @@ export async function getHomeworks(session: CabangaSession, accountId: string, w
 
   const homeworks: Homework[] = filteredAssignments.map(a => ({
     id: String(a.id),
-    subject: a.lessonSubject ?? a.lessonName,
-    content: a.homework ?? "",
+    subject: a.lessonName ?? "",
+    content: a.homework ?? a.lessonSubject ?? "",
     dueDate: getDueDate(a.date, a.hour), // YYYY-MM-DD + hour
     isDone: a.done,
     attachments: [],
