@@ -25,8 +25,8 @@ export async function getHomeworks(session: CabangaSession, accountId: string, w
 }
 
 function getDueDate(date: string, hour: string): Date {
-  const [year, month, day] = dateStr.split("-").map(Number);
-  const [hours, minutes] = timeStr.split(":").map(Number);
+  const [year, month, day] = date.split("-").map(Number);
+  const [hours, minutes] = hour.split(":").map(Number);
 
   return new Date(year, month - 1, day, hours, minutes, 0, 0);
 }
