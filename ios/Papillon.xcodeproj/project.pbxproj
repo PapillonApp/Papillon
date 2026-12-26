@@ -12,36 +12,36 @@
 		BB2F792D24A3F905000567C9 /* Expo.plist in Resources */ = {isa = PBXBuildFile; fileRef = BB2F792C24A3F905000567C9 /* Expo.plist */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
 		F11748442D0307B40044C1D9 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748432D0307B40044C1D9 /* SceneDelegate.swift */; };
-		6855E21460474A34909D1BD3 /* app.icon in Resources */ = {isa = PBXBuildFile; fileRef = 4415E2A9C0014B6D831FB85A /* app.icon */; };
-		F0562AE6E97B4AACA1A7B2D4 /* PapillonWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 806AB04DDE2D45F7ACBD494C /* PapillonWidgets.swift */; };
-		E369EAF10B6E40678C224657 /* PapillonWidgetStrings.json in Resources */ = {isa = PBXBuildFile; fileRef = C5BD333D2E3B48A98F01F700 /* PapillonWidgetStrings.json */; };
-		F3D88D2F8158474B8480BA15 /* Courgette-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 93FADC9608B34F8A81A6B81F /* Courgette-Regular.ttf */; };
-		0FB91A12202A4AACB1272CE2 /* FixelText-Bold.otf in Resources */ = {isa = PBXBuildFile; fileRef = 97D63D14EF6147109C6970F4 /* FixelText-Bold.otf */; };
-		3B768526BF3049C08D7E65D0 /* FixelText-Light.otf in Resources */ = {isa = PBXBuildFile; fileRef = 68B2E829FFDB4EC3B0EBBF98 /* FixelText-Light.otf */; };
-		77D10FDC2B934113BE09356E /* FixelText-Medium.otf in Resources */ = {isa = PBXBuildFile; fileRef = 02D5D0EF5735452187A27A88 /* FixelText-Medium.otf */; };
-		944BA39EBC5B437386583AC5 /* FixelText-Regular.otf in Resources */ = {isa = PBXBuildFile; fileRef = 757279D0B66647FC82EB177F /* FixelText-Regular.otf */; };
-		D90AC423B3FE45E6B570B689 /* FixelText-SemiBold.otf in Resources */ = {isa = PBXBuildFile; fileRef = C4A69E81939647CCAE131FB8 /* FixelText-SemiBold.otf */; };
-		C2B82E25BA444CEEB330382E /* IBMPlexSerif-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 67ABF683FAF44E97855A8B64 /* IBMPlexSerif-Bold.ttf */; };
-		EA76BE7488834635A6616562 /* IBMPlexSerif-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F03CCC2D0F2344DB97B1DAA9 /* IBMPlexSerif-Light.ttf */; };
-		295B64CA4D1B4A0E86CBD8D5 /* IBMPlexSerif-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 17D65B9512E940CC806208F2 /* IBMPlexSerif-Medium.ttf */; };
-		0B7C35B21D7B47619067E302 /* IBMPlexSerif-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 06CB1CF93AEE475287615944 /* IBMPlexSerif-Regular.ttf */; };
-		15B31819D98E4A098F9187E9 /* IBMPlexSerif-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E7EBE248F7B94F9D8ED849C5 /* IBMPlexSerif-SemiBold.ttf */; };
-		8B3E6013F0074C3DB8FF9087 /* Oxanium-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0AC287DE12464C88877852F2 /* Oxanium-Bold.ttf */; };
-		35E339139FF3493D91303A16 /* Oxanium-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 32CC3AD7F6B141B48C0B0621 /* Oxanium-Light.ttf */; };
-		271A32D99C26409DA82BBF1E /* Oxanium-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 472C5CA030CC40A6A44CAFB1 /* Oxanium-Medium.ttf */; };
-		C3E9C2AA50FF44B7BE2BEDC0 /* Oxanium-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7BB7E44D39314A4BA3710CF4 /* Oxanium-Regular.ttf */; };
-		D4311BC64D1547D7B33C7C94 /* Oxanium-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E4A066B8342A4BADB05333C0 /* Oxanium-SemiBold.ttf */; };
-		BAF2CE4C141E4467BA0C3B79 /* SNPro-Black.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 3FA3EA260E5743BD818DEC0E /* SNPro-Black.ttf */; };
-		F32E0802FB424D3F8EED19AC /* SNPro-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = EDCEBAF36A7F4F4DB718B3D8 /* SNPro-Bold.ttf */; };
-		2FBBC4FBD3A44D3FA8023DEE /* SNPro-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7E4020D5FC63450A96F0CD2C /* SNPro-Light.ttf */; };
-		6CAE2C072B9B4A899FE5DEEA /* SNPro-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 26D429A9667845E1AC9D237E /* SNPro-Medium.ttf */; };
-		B998AE27762E45639D58B95C /* SNPro-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 81363A387F83402094FDF138 /* SNPro-Regular.ttf */; };
-		B415A58DD6E244E7A1AF34A4 /* SNPro-Semibold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = EC0FA06628204E49AF853593 /* SNPro-Semibold.ttf */; };
-		EA9847F669F849CB98932EC9 /* PapillonWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 96D22E0F6C9D4F14991CA2BD /* PapillonWidgets.appex */; };
-		9C88EA56D1D64C06B1B7019A /* Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 4BC74EBAAC9647ADA714858A /* Info.plist */; };
-		D5DF7D4D76574DFBBD0DF123 /* PapillonWidgets.entitlements in Resources */ = {isa = PBXBuildFile; fileRef = 08742F7B00D5446B86AA6261 /* PapillonWidgets.entitlements */; };
-		60E82DF9FA2541DD8C2D7269 /* PapillonAppShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA203DCDF39E4366A81AF1B1 /* PapillonAppShortcuts.swift */; };
-		0794F83612F246CE95FCABC6 /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 865C053713924A0A9BAF4822 /* AppShortcuts.xcstrings */; };
+		106EEAF9029842238C1E5A1F /* app.icon in Resources */ = {isa = PBXBuildFile; fileRef = 6B859290358C4E16925B137E /* app.icon */; };
+		CDCD304CBBF0437D938ED6F1 /* PapillonWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9380D1C05AFD43838A8D510D /* PapillonWidgets.swift */; };
+		5D353C13F9594DA099EDBC9F /* PapillonWidgetStrings.json in Resources */ = {isa = PBXBuildFile; fileRef = 7AD2989D607B4005BB42684A /* PapillonWidgetStrings.json */; };
+		C18C720E7E8148519C6E000C /* Courgette-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DC39C3A8011241EC8F7C18E5 /* Courgette-Regular.ttf */; };
+		60A51B36B40B486FA292F5DD /* FixelText-Bold.otf in Resources */ = {isa = PBXBuildFile; fileRef = 902D501B0700407791ECD87F /* FixelText-Bold.otf */; };
+		5B4BAD3C52E94AF1A8E6DCAF /* FixelText-Light.otf in Resources */ = {isa = PBXBuildFile; fileRef = 215D40D04DE346799E995CF9 /* FixelText-Light.otf */; };
+		ADEC40D8DE5A44649FC3149B /* FixelText-Medium.otf in Resources */ = {isa = PBXBuildFile; fileRef = 18B4B1866DE5462C8B6EC9B0 /* FixelText-Medium.otf */; };
+		8BB36BC8D03E4A6A99EA17F0 /* FixelText-Regular.otf in Resources */ = {isa = PBXBuildFile; fileRef = D1555DC2E14742F5A060FD2E /* FixelText-Regular.otf */; };
+		5E7F78213DAD43289A1F609F /* FixelText-SemiBold.otf in Resources */ = {isa = PBXBuildFile; fileRef = B4593B224DD545D58AFD2268 /* FixelText-SemiBold.otf */; };
+		8739FF9D81EC4CD9B4234FC7 /* IBMPlexSerif-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 60EE511E82824B8893655189 /* IBMPlexSerif-Bold.ttf */; };
+		931E12E27F00432E9479A615 /* IBMPlexSerif-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 696D1472B5994E0A89ACBF64 /* IBMPlexSerif-Light.ttf */; };
+		93896AA0C8DA41E4BF2FBABA /* IBMPlexSerif-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D7396A52C97F4B009D442B11 /* IBMPlexSerif-Medium.ttf */; };
+		BFEF235B52434A3B992E8023 /* IBMPlexSerif-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 367F19478285402AA9D8CCC2 /* IBMPlexSerif-Regular.ttf */; };
+		0B8E4A52A4DF42A6884FEAEC /* IBMPlexSerif-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 632222BDAAC347EFB37459A3 /* IBMPlexSerif-SemiBold.ttf */; };
+		751423165B6440A69C1F5813 /* Oxanium-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 86EF577048594A8CBFBB51A1 /* Oxanium-Bold.ttf */; };
+		0B1B6DCF705F48F2886E30A6 /* Oxanium-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 710B573F3E97474FA3D17EEA /* Oxanium-Light.ttf */; };
+		94A253BA5E67433DA2112FE2 /* Oxanium-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 83BF73014CA04C1FAA5D89B7 /* Oxanium-Medium.ttf */; };
+		D87C9C5501304283BC9A0236 /* Oxanium-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C18EC9DDA4BE4149A953A3A9 /* Oxanium-Regular.ttf */; };
+		7DDCE48637E344AA8AFE4126 /* Oxanium-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = CBDF7CB0AF444D31B1F1D892 /* Oxanium-SemiBold.ttf */; };
+		5FEE86DE98034988878292FB /* SNPro-Black.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9192C634FA954BB480EB767F /* SNPro-Black.ttf */; };
+		024A2E6B402F49CBB5773C35 /* SNPro-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B72AC759EF324AE9894F6287 /* SNPro-Bold.ttf */; };
+		DB14803D0A004255AF0D3149 /* SNPro-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 85D897D076A34595A91A4070 /* SNPro-Light.ttf */; };
+		1BC95F14F7AB498795D4A5DC /* SNPro-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2E3EC4E10CB348A9A9FCE789 /* SNPro-Medium.ttf */; };
+		CD9757AC610D4A51BB10B9D5 /* SNPro-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 388C3FA8DE7E4AE994CB6A33 /* SNPro-Regular.ttf */; };
+		79EE5D2F563A4EE5A6525007 /* SNPro-Semibold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 864DC29742D147E1AAB41A16 /* SNPro-Semibold.ttf */; };
+		47E5311A5A4C418BA41FD469 /* PapillonWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E4B2AE0501AB48C7B8EE2793 /* PapillonWidgets.appex */; };
+		125B02E4EA064E339B736C3F /* Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = ADDF3E48A1F14904AFC0A533 /* Info.plist */; };
+		B92C6BA71D684FF891A80EA5 /* PapillonWidgets.entitlements in Resources */ = {isa = PBXBuildFile; fileRef = 1120539AD38347E0BBA519BF /* PapillonWidgets.entitlements */; };
+		4FB1E0E5628D4840863AF21A /* PapillonAppShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A827F08826484A9AAC2513A2 /* PapillonAppShortcuts.swift */; };
+		5AA88AD78E2C4D9B8FD6DFFD /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = B257490A95B54146AEEE8EAD /* AppShortcuts.xcstrings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -54,36 +54,36 @@
 		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = Papillon/AppDelegate.swift; sourceTree = "<group>"; };
 		F11748432D0307B40044C1D9 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = Papillon/SceneDelegate.swift; sourceTree = "<group>"; };
 		F11748442D0722820044C1D9 /* Papillon-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "Papillon-Bridging-Header.h"; path = "Papillon/Papillon-Bridging-Header.h"; sourceTree = "<group>"; };
-		4415E2A9C0014B6D831FB85A /* app.icon */ = {isa = PBXFileReference; name = "app.icon"; path = "Papillon/app.icon"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
-		96D22E0F6C9D4F14991CA2BD /* PapillonWidgets.appex */ = {isa = PBXFileReference; name = "PapillonWidgets.appex"; path = "PapillonWidgets.appex"; sourceTree = BUILT_PRODUCTS_DIR; fileEncoding = undefined; lastKnownFileType = undefined; explicitFileType = wrapper.app-extension; includeInIndex = 0; };
-		806AB04DDE2D45F7ACBD494C /* PapillonWidgets.swift */ = {isa = PBXFileReference; name = "PapillonWidgets.swift"; path = "PapillonWidgets.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; explicitFileType = undefined; includeInIndex = 0; };
-		C5BD333D2E3B48A98F01F700 /* PapillonWidgetStrings.json */ = {isa = PBXFileReference; name = "PapillonWidgetStrings.json"; path = "PapillonWidgetStrings.json"; sourceTree = "<group>"; lastKnownFileType = text.json; includeInIndex = 0; };
-		93FADC9608B34F8A81A6B81F /* Courgette-Regular.ttf */ = {isa = PBXFileReference; name = "Courgette-Regular.ttf"; path = "Fonts/Courgette-Regular.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
-		97D63D14EF6147109C6970F4 /* FixelText-Bold.otf */ = {isa = PBXFileReference; name = "FixelText-Bold.otf"; path = "Fonts/FixelText-Bold.otf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
-		68B2E829FFDB4EC3B0EBBF98 /* FixelText-Light.otf */ = {isa = PBXFileReference; name = "FixelText-Light.otf"; path = "Fonts/FixelText-Light.otf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
-		02D5D0EF5735452187A27A88 /* FixelText-Medium.otf */ = {isa = PBXFileReference; name = "FixelText-Medium.otf"; path = "Fonts/FixelText-Medium.otf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
-		757279D0B66647FC82EB177F /* FixelText-Regular.otf */ = {isa = PBXFileReference; name = "FixelText-Regular.otf"; path = "Fonts/FixelText-Regular.otf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
-		C4A69E81939647CCAE131FB8 /* FixelText-SemiBold.otf */ = {isa = PBXFileReference; name = "FixelText-SemiBold.otf"; path = "Fonts/FixelText-SemiBold.otf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
-		67ABF683FAF44E97855A8B64 /* IBMPlexSerif-Bold.ttf */ = {isa = PBXFileReference; name = "IBMPlexSerif-Bold.ttf"; path = "Fonts/IBMPlexSerif-Bold.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
-		F03CCC2D0F2344DB97B1DAA9 /* IBMPlexSerif-Light.ttf */ = {isa = PBXFileReference; name = "IBMPlexSerif-Light.ttf"; path = "Fonts/IBMPlexSerif-Light.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
-		17D65B9512E940CC806208F2 /* IBMPlexSerif-Medium.ttf */ = {isa = PBXFileReference; name = "IBMPlexSerif-Medium.ttf"; path = "Fonts/IBMPlexSerif-Medium.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
-		06CB1CF93AEE475287615944 /* IBMPlexSerif-Regular.ttf */ = {isa = PBXFileReference; name = "IBMPlexSerif-Regular.ttf"; path = "Fonts/IBMPlexSerif-Regular.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
-		E7EBE248F7B94F9D8ED849C5 /* IBMPlexSerif-SemiBold.ttf */ = {isa = PBXFileReference; name = "IBMPlexSerif-SemiBold.ttf"; path = "Fonts/IBMPlexSerif-SemiBold.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
-		0AC287DE12464C88877852F2 /* Oxanium-Bold.ttf */ = {isa = PBXFileReference; name = "Oxanium-Bold.ttf"; path = "Fonts/Oxanium-Bold.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
-		32CC3AD7F6B141B48C0B0621 /* Oxanium-Light.ttf */ = {isa = PBXFileReference; name = "Oxanium-Light.ttf"; path = "Fonts/Oxanium-Light.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
-		472C5CA030CC40A6A44CAFB1 /* Oxanium-Medium.ttf */ = {isa = PBXFileReference; name = "Oxanium-Medium.ttf"; path = "Fonts/Oxanium-Medium.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
-		7BB7E44D39314A4BA3710CF4 /* Oxanium-Regular.ttf */ = {isa = PBXFileReference; name = "Oxanium-Regular.ttf"; path = "Fonts/Oxanium-Regular.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
-		E4A066B8342A4BADB05333C0 /* Oxanium-SemiBold.ttf */ = {isa = PBXFileReference; name = "Oxanium-SemiBold.ttf"; path = "Fonts/Oxanium-SemiBold.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
-		3FA3EA260E5743BD818DEC0E /* SNPro-Black.ttf */ = {isa = PBXFileReference; name = "SNPro-Black.ttf"; path = "Fonts/SNPro-Black.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
-		EDCEBAF36A7F4F4DB718B3D8 /* SNPro-Bold.ttf */ = {isa = PBXFileReference; name = "SNPro-Bold.ttf"; path = "Fonts/SNPro-Bold.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
-		7E4020D5FC63450A96F0CD2C /* SNPro-Light.ttf */ = {isa = PBXFileReference; name = "SNPro-Light.ttf"; path = "Fonts/SNPro-Light.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
-		26D429A9667845E1AC9D237E /* SNPro-Medium.ttf */ = {isa = PBXFileReference; name = "SNPro-Medium.ttf"; path = "Fonts/SNPro-Medium.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
-		81363A387F83402094FDF138 /* SNPro-Regular.ttf */ = {isa = PBXFileReference; name = "SNPro-Regular.ttf"; path = "Fonts/SNPro-Regular.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
-		EC0FA06628204E49AF853593 /* SNPro-Semibold.ttf */ = {isa = PBXFileReference; name = "SNPro-Semibold.ttf"; path = "Fonts/SNPro-Semibold.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
-		4BC74EBAAC9647ADA714858A /* Info.plist */ = {isa = PBXFileReference; name = "Info.plist"; path = "Info.plist"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = text.plist.xml; explicitFileType = undefined; includeInIndex = 0; };
-		08742F7B00D5446B86AA6261 /* PapillonWidgets.entitlements */ = {isa = PBXFileReference; name = "PapillonWidgets.entitlements"; path = "PapillonWidgets.entitlements"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
-		DA203DCDF39E4366A81AF1B1 /* PapillonAppShortcuts.swift */ = {isa = PBXFileReference; name = "PapillonAppShortcuts.swift"; path = "Papillon/PapillonAppShortcuts.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; explicitFileType = undefined; includeInIndex = 0; };
-		865C053713924A0A9BAF4822 /* AppShortcuts.xcstrings */ = {isa = PBXFileReference; name = "AppShortcuts.xcstrings"; path = "Papillon/AppShortcuts.xcstrings"; sourceTree = "<group>"; lastKnownFileType = text.json.xcstrings; includeInIndex = 0; };
+		6B859290358C4E16925B137E /* app.icon */ = {isa = PBXFileReference; name = "app.icon"; path = "Papillon/app.icon"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		E4B2AE0501AB48C7B8EE2793 /* PapillonWidgets.appex */ = {isa = PBXFileReference; name = "PapillonWidgets.appex"; path = "PapillonWidgets.appex"; sourceTree = BUILT_PRODUCTS_DIR; fileEncoding = undefined; lastKnownFileType = undefined; explicitFileType = wrapper.app-extension; includeInIndex = 0; };
+		9380D1C05AFD43838A8D510D /* PapillonWidgets.swift */ = {isa = PBXFileReference; name = "PapillonWidgets.swift"; path = "PapillonWidgets.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; explicitFileType = undefined; includeInIndex = 0; };
+		7AD2989D607B4005BB42684A /* PapillonWidgetStrings.json */ = {isa = PBXFileReference; name = "PapillonWidgetStrings.json"; path = "PapillonWidgetStrings.json"; sourceTree = "<group>"; lastKnownFileType = text.json; includeInIndex = 0; };
+		DC39C3A8011241EC8F7C18E5 /* Courgette-Regular.ttf */ = {isa = PBXFileReference; name = "Courgette-Regular.ttf"; path = "Fonts/Courgette-Regular.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
+		902D501B0700407791ECD87F /* FixelText-Bold.otf */ = {isa = PBXFileReference; name = "FixelText-Bold.otf"; path = "Fonts/FixelText-Bold.otf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
+		215D40D04DE346799E995CF9 /* FixelText-Light.otf */ = {isa = PBXFileReference; name = "FixelText-Light.otf"; path = "Fonts/FixelText-Light.otf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
+		18B4B1866DE5462C8B6EC9B0 /* FixelText-Medium.otf */ = {isa = PBXFileReference; name = "FixelText-Medium.otf"; path = "Fonts/FixelText-Medium.otf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
+		D1555DC2E14742F5A060FD2E /* FixelText-Regular.otf */ = {isa = PBXFileReference; name = "FixelText-Regular.otf"; path = "Fonts/FixelText-Regular.otf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
+		B4593B224DD545D58AFD2268 /* FixelText-SemiBold.otf */ = {isa = PBXFileReference; name = "FixelText-SemiBold.otf"; path = "Fonts/FixelText-SemiBold.otf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
+		60EE511E82824B8893655189 /* IBMPlexSerif-Bold.ttf */ = {isa = PBXFileReference; name = "IBMPlexSerif-Bold.ttf"; path = "Fonts/IBMPlexSerif-Bold.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
+		696D1472B5994E0A89ACBF64 /* IBMPlexSerif-Light.ttf */ = {isa = PBXFileReference; name = "IBMPlexSerif-Light.ttf"; path = "Fonts/IBMPlexSerif-Light.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
+		D7396A52C97F4B009D442B11 /* IBMPlexSerif-Medium.ttf */ = {isa = PBXFileReference; name = "IBMPlexSerif-Medium.ttf"; path = "Fonts/IBMPlexSerif-Medium.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
+		367F19478285402AA9D8CCC2 /* IBMPlexSerif-Regular.ttf */ = {isa = PBXFileReference; name = "IBMPlexSerif-Regular.ttf"; path = "Fonts/IBMPlexSerif-Regular.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
+		632222BDAAC347EFB37459A3 /* IBMPlexSerif-SemiBold.ttf */ = {isa = PBXFileReference; name = "IBMPlexSerif-SemiBold.ttf"; path = "Fonts/IBMPlexSerif-SemiBold.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
+		86EF577048594A8CBFBB51A1 /* Oxanium-Bold.ttf */ = {isa = PBXFileReference; name = "Oxanium-Bold.ttf"; path = "Fonts/Oxanium-Bold.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
+		710B573F3E97474FA3D17EEA /* Oxanium-Light.ttf */ = {isa = PBXFileReference; name = "Oxanium-Light.ttf"; path = "Fonts/Oxanium-Light.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
+		83BF73014CA04C1FAA5D89B7 /* Oxanium-Medium.ttf */ = {isa = PBXFileReference; name = "Oxanium-Medium.ttf"; path = "Fonts/Oxanium-Medium.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
+		C18EC9DDA4BE4149A953A3A9 /* Oxanium-Regular.ttf */ = {isa = PBXFileReference; name = "Oxanium-Regular.ttf"; path = "Fonts/Oxanium-Regular.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
+		CBDF7CB0AF444D31B1F1D892 /* Oxanium-SemiBold.ttf */ = {isa = PBXFileReference; name = "Oxanium-SemiBold.ttf"; path = "Fonts/Oxanium-SemiBold.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
+		9192C634FA954BB480EB767F /* SNPro-Black.ttf */ = {isa = PBXFileReference; name = "SNPro-Black.ttf"; path = "Fonts/SNPro-Black.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
+		B72AC759EF324AE9894F6287 /* SNPro-Bold.ttf */ = {isa = PBXFileReference; name = "SNPro-Bold.ttf"; path = "Fonts/SNPro-Bold.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
+		85D897D076A34595A91A4070 /* SNPro-Light.ttf */ = {isa = PBXFileReference; name = "SNPro-Light.ttf"; path = "Fonts/SNPro-Light.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
+		2E3EC4E10CB348A9A9FCE789 /* SNPro-Medium.ttf */ = {isa = PBXFileReference; name = "SNPro-Medium.ttf"; path = "Fonts/SNPro-Medium.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
+		388C3FA8DE7E4AE994CB6A33 /* SNPro-Regular.ttf */ = {isa = PBXFileReference; name = "SNPro-Regular.ttf"; path = "Fonts/SNPro-Regular.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
+		864DC29742D147E1AAB41A16 /* SNPro-Semibold.ttf */ = {isa = PBXFileReference; name = "SNPro-Semibold.ttf"; path = "Fonts/SNPro-Semibold.ttf"; sourceTree = "<group>"; lastKnownFileType = file; includeInIndex = 0; };
+		ADDF3E48A1F14904AFC0A533 /* Info.plist */ = {isa = PBXFileReference; name = "Info.plist"; path = "Info.plist"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = text.plist.xml; explicitFileType = undefined; includeInIndex = 0; };
+		1120539AD38347E0BBA519BF /* PapillonWidgets.entitlements */ = {isa = PBXFileReference; name = "PapillonWidgets.entitlements"; path = "PapillonWidgets.entitlements"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		A827F08826484A9AAC2513A2 /* PapillonAppShortcuts.swift */ = {isa = PBXFileReference; name = "PapillonAppShortcuts.swift"; path = "Papillon/PapillonAppShortcuts.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; explicitFileType = undefined; includeInIndex = 0; };
+		B257490A95B54146AEEE8EAD /* AppShortcuts.xcstrings */ = {isa = PBXFileReference; name = "AppShortcuts.xcstrings"; path = "Papillon/AppShortcuts.xcstrings"; sourceTree = "<group>"; lastKnownFileType = text.json.xcstrings; includeInIndex = 0; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -94,7 +94,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		5BFE11C4571C48FD999A6CBF /* Frameworks */ = {
+		2B6E418313AF45A5914C3426 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -114,9 +114,9 @@
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */,
-				4415E2A9C0014B6D831FB85A /* app.icon */,
-				DA203DCDF39E4366A81AF1B1 /* PapillonAppShortcuts.swift */,
-				865C053713924A0A9BAF4822 /* AppShortcuts.xcstrings */,
+				6B859290358C4E16925B137E /* app.icon */,
+				A827F08826484A9AAC2513A2 /* PapillonAppShortcuts.swift */,
+				B257490A95B54146AEEE8EAD /* AppShortcuts.xcstrings */,
 			);
 			name = Papillon;
 			sourceTree = "<group>";
@@ -143,7 +143,7 @@
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
-				F8D3140343C441C4BAC22224 /* PapillonWidgets */,
+				56DB289B712A4D28A8BD0901 /* PapillonWidgets */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
@@ -154,7 +154,7 @@
 			isa = PBXGroup;
 			children = (
 				13B07F961A680F5B00A75B9A /* Papillon.app */,
-				96D22E0F6C9D4F14991CA2BD /* PapillonWidgets.appex */,
+				E4B2AE0501AB48C7B8EE2793 /* PapillonWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -168,35 +168,35 @@
 			path = Papillon/Supporting;
 			sourceTree = "<group>";
 		};
-		F8D3140343C441C4BAC22224 /* PapillonWidgets */ = {
+		56DB289B712A4D28A8BD0901 /* PapillonWidgets */ = {
 			isa = PBXGroup;
 			children = (
-				806AB04DDE2D45F7ACBD494C /* PapillonWidgets.swift */,
-				C5BD333D2E3B48A98F01F700 /* PapillonWidgetStrings.json */,
-				93FADC9608B34F8A81A6B81F /* Courgette-Regular.ttf */,
-				97D63D14EF6147109C6970F4 /* FixelText-Bold.otf */,
-				68B2E829FFDB4EC3B0EBBF98 /* FixelText-Light.otf */,
-				02D5D0EF5735452187A27A88 /* FixelText-Medium.otf */,
-				757279D0B66647FC82EB177F /* FixelText-Regular.otf */,
-				C4A69E81939647CCAE131FB8 /* FixelText-SemiBold.otf */,
-				67ABF683FAF44E97855A8B64 /* IBMPlexSerif-Bold.ttf */,
-				F03CCC2D0F2344DB97B1DAA9 /* IBMPlexSerif-Light.ttf */,
-				17D65B9512E940CC806208F2 /* IBMPlexSerif-Medium.ttf */,
-				06CB1CF93AEE475287615944 /* IBMPlexSerif-Regular.ttf */,
-				E7EBE248F7B94F9D8ED849C5 /* IBMPlexSerif-SemiBold.ttf */,
-				0AC287DE12464C88877852F2 /* Oxanium-Bold.ttf */,
-				32CC3AD7F6B141B48C0B0621 /* Oxanium-Light.ttf */,
-				472C5CA030CC40A6A44CAFB1 /* Oxanium-Medium.ttf */,
-				7BB7E44D39314A4BA3710CF4 /* Oxanium-Regular.ttf */,
-				E4A066B8342A4BADB05333C0 /* Oxanium-SemiBold.ttf */,
-				3FA3EA260E5743BD818DEC0E /* SNPro-Black.ttf */,
-				EDCEBAF36A7F4F4DB718B3D8 /* SNPro-Bold.ttf */,
-				7E4020D5FC63450A96F0CD2C /* SNPro-Light.ttf */,
-				26D429A9667845E1AC9D237E /* SNPro-Medium.ttf */,
-				81363A387F83402094FDF138 /* SNPro-Regular.ttf */,
-				EC0FA06628204E49AF853593 /* SNPro-Semibold.ttf */,
-				4BC74EBAAC9647ADA714858A /* Info.plist */,
-				08742F7B00D5446B86AA6261 /* PapillonWidgets.entitlements */,
+				9380D1C05AFD43838A8D510D /* PapillonWidgets.swift */,
+				7AD2989D607B4005BB42684A /* PapillonWidgetStrings.json */,
+				DC39C3A8011241EC8F7C18E5 /* Courgette-Regular.ttf */,
+				902D501B0700407791ECD87F /* FixelText-Bold.otf */,
+				215D40D04DE346799E995CF9 /* FixelText-Light.otf */,
+				18B4B1866DE5462C8B6EC9B0 /* FixelText-Medium.otf */,
+				D1555DC2E14742F5A060FD2E /* FixelText-Regular.otf */,
+				B4593B224DD545D58AFD2268 /* FixelText-SemiBold.otf */,
+				60EE511E82824B8893655189 /* IBMPlexSerif-Bold.ttf */,
+				696D1472B5994E0A89ACBF64 /* IBMPlexSerif-Light.ttf */,
+				D7396A52C97F4B009D442B11 /* IBMPlexSerif-Medium.ttf */,
+				367F19478285402AA9D8CCC2 /* IBMPlexSerif-Regular.ttf */,
+				632222BDAAC347EFB37459A3 /* IBMPlexSerif-SemiBold.ttf */,
+				86EF577048594A8CBFBB51A1 /* Oxanium-Bold.ttf */,
+				710B573F3E97474FA3D17EEA /* Oxanium-Light.ttf */,
+				83BF73014CA04C1FAA5D89B7 /* Oxanium-Medium.ttf */,
+				C18EC9DDA4BE4149A953A3A9 /* Oxanium-Regular.ttf */,
+				CBDF7CB0AF444D31B1F1D892 /* Oxanium-SemiBold.ttf */,
+				9192C634FA954BB480EB767F /* SNPro-Black.ttf */,
+				B72AC759EF324AE9894F6287 /* SNPro-Bold.ttf */,
+				85D897D076A34595A91A4070 /* SNPro-Light.ttf */,
+				2E3EC4E10CB348A9A9FCE789 /* SNPro-Medium.ttf */,
+				388C3FA8DE7E4AE994CB6A33 /* SNPro-Regular.ttf */,
+				864DC29742D147E1AAB41A16 /* SNPro-Semibold.ttf */,
+				ADDF3E48A1F14904AFC0A533 /* Info.plist */,
+				1120539AD38347E0BBA519BF /* PapillonWidgets.entitlements */,
 			);
 			name = PapillonWidgets;
 			path = PapillonWidgets;
@@ -215,30 +215,30 @@
 				13B07F8E1A680F5B00A75B9A /* Resources */,
 				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
 				800E24972A6A228C8D4807E9 /* [CP] Copy Pods Resources */,
-				55833B84BDB3489BAD2D4ED2 /* [Expo Dev Launcher] Strip Local Network Keys for Release */,
-				B81402200F8641CBAF718F08 /* Embed Foundation Extensions */,
+				AEB97215B64440A6B5F06FDC /* [Expo Dev Launcher] Strip Local Network Keys for Release */,
+				30FAD340EEBF4B138FA607AC /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				5B5DDC5B47844FE3BFB3391A /* PBXTargetDependency */,
+				7A25DA7A5A4A437FA8D89194 /* PBXTargetDependency */,
 			);
 			name = Papillon;
 			productName = Papillon;
 			productReference = 13B07F961A680F5B00A75B9A /* Papillon.app */;
 			productType = "com.apple.product-type.application";
 		};
-		D7AACE6A694A4BC6AA04200B /* PapillonWidgets */ = {
+		0AD661864E6447B898F09767 /* PapillonWidgets */ = {
 			isa = PBXNativeTarget;
 			name = PapillonWidgets;
 			productName = PapillonWidgets;
-			productReference = 96D22E0F6C9D4F14991CA2BD;
+			productReference = E4B2AE0501AB48C7B8EE2793;
 			productType = "com.apple.product-type.app-extension";
-			buildConfigurationList = 15547DDDA53A4EC6825597D6;
+			buildConfigurationList = D4BB5AEE2FFC449D9D8853A7;
 			buildPhases = (
-				4F80DAB3E77F4CACAC21B886 /* Sources */,
-				A5423059362049C1AAFEC4F6 /* Resources */,
-				5BFE11C4571C48FD999A6CBF /* Frameworks */,
+				DCBDADA9130343C1AC3AA583 /* Sources */,
+				3E1403E20D354A969A51973A /* Resources */,
+				2B6E418313AF45A5914C3426 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -256,7 +256,7 @@
 					13B07F861A680F5B00A75B9A = {
 						LastSwiftMigration = 1250;
 					};
-					D7AACE6A694A4BC6AA04200B = {
+					0AD661864E6447B898F09767 = {
 						CreatedOnToolsVersion = 27.0;
 					};
 				};
@@ -276,7 +276,7 @@
 			projectRoot = "";
 			targets = (
 				13B07F861A680F5B00A75B9A /* Papillon */,
-				D7AACE6A694A4BC6AA04200B /* PapillonWidgets */,
+				0AD661864E6447B898F09767 /* PapillonWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -289,38 +289,38 @@
 				BB2F792D24A3F905000567C9 /* Expo.plist in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */,
-				6855E21460474A34909D1BD3 /* app.icon in Resources */,
-				0794F83612F246CE95FCABC6 /* AppShortcuts.xcstrings in Resources */,
+				106EEAF9029842238C1E5A1F /* app.icon in Resources */,
+				5AA88AD78E2C4D9B8FD6DFFD /* AppShortcuts.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A5423059362049C1AAFEC4F6 /* Resources */ = {
+		3E1403E20D354A969A51973A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				E369EAF10B6E40678C224657 /* PapillonWidgetStrings.json in Resources */,
-				F3D88D2F8158474B8480BA15 /* Courgette-Regular.ttf in Resources */,
-				0FB91A12202A4AACB1272CE2 /* FixelText-Bold.otf in Resources */,
-				3B768526BF3049C08D7E65D0 /* FixelText-Light.otf in Resources */,
-				77D10FDC2B934113BE09356E /* FixelText-Medium.otf in Resources */,
-				944BA39EBC5B437386583AC5 /* FixelText-Regular.otf in Resources */,
-				D90AC423B3FE45E6B570B689 /* FixelText-SemiBold.otf in Resources */,
-				C2B82E25BA444CEEB330382E /* IBMPlexSerif-Bold.ttf in Resources */,
-				EA76BE7488834635A6616562 /* IBMPlexSerif-Light.ttf in Resources */,
-				295B64CA4D1B4A0E86CBD8D5 /* IBMPlexSerif-Medium.ttf in Resources */,
-				0B7C35B21D7B47619067E302 /* IBMPlexSerif-Regular.ttf in Resources */,
-				15B31819D98E4A098F9187E9 /* IBMPlexSerif-SemiBold.ttf in Resources */,
-				8B3E6013F0074C3DB8FF9087 /* Oxanium-Bold.ttf in Resources */,
-				35E339139FF3493D91303A16 /* Oxanium-Light.ttf in Resources */,
-				271A32D99C26409DA82BBF1E /* Oxanium-Medium.ttf in Resources */,
-				C3E9C2AA50FF44B7BE2BEDC0 /* Oxanium-Regular.ttf in Resources */,
-				D4311BC64D1547D7B33C7C94 /* Oxanium-SemiBold.ttf in Resources */,
-				BAF2CE4C141E4467BA0C3B79 /* SNPro-Black.ttf in Resources */,
-				F32E0802FB424D3F8EED19AC /* SNPro-Bold.ttf in Resources */,
-				2FBBC4FBD3A44D3FA8023DEE /* SNPro-Light.ttf in Resources */,
-				6CAE2C072B9B4A899FE5DEEA /* SNPro-Medium.ttf in Resources */,
-				B998AE27762E45639D58B95C /* SNPro-Regular.ttf in Resources */,
-				B415A58DD6E244E7A1AF34A4 /* SNPro-Semibold.ttf in Resources */,
+				5D353C13F9594DA099EDBC9F /* PapillonWidgetStrings.json in Resources */,
+				C18C720E7E8148519C6E000C /* Courgette-Regular.ttf in Resources */,
+				60A51B36B40B486FA292F5DD /* FixelText-Bold.otf in Resources */,
+				5B4BAD3C52E94AF1A8E6DCAF /* FixelText-Light.otf in Resources */,
+				ADEC40D8DE5A44649FC3149B /* FixelText-Medium.otf in Resources */,
+				8BB36BC8D03E4A6A99EA17F0 /* FixelText-Regular.otf in Resources */,
+				5E7F78213DAD43289A1F609F /* FixelText-SemiBold.otf in Resources */,
+				8739FF9D81EC4CD9B4234FC7 /* IBMPlexSerif-Bold.ttf in Resources */,
+				931E12E27F00432E9479A615 /* IBMPlexSerif-Light.ttf in Resources */,
+				93896AA0C8DA41E4BF2FBABA /* IBMPlexSerif-Medium.ttf in Resources */,
+				BFEF235B52434A3B992E8023 /* IBMPlexSerif-Regular.ttf in Resources */,
+				0B8E4A52A4DF42A6884FEAEC /* IBMPlexSerif-SemiBold.ttf in Resources */,
+				751423165B6440A69C1F5813 /* Oxanium-Bold.ttf in Resources */,
+				0B1B6DCF705F48F2886E30A6 /* Oxanium-Light.ttf in Resources */,
+				94A253BA5E67433DA2112FE2 /* Oxanium-Medium.ttf in Resources */,
+				D87C9C5501304283BC9A0236 /* Oxanium-Regular.ttf in Resources */,
+				7DDCE48637E344AA8AFE4126 /* Oxanium-SemiBold.ttf in Resources */,
+				5FEE86DE98034988878292FB /* SNPro-Black.ttf in Resources */,
+				024A2E6B402F49CBB5773C35 /* SNPro-Bold.ttf in Resources */,
+				DB14803D0A004255AF0D3149 /* SNPro-Light.ttf in Resources */,
+				1BC95F14F7AB498795D4A5DC /* SNPro-Medium.ttf in Resources */,
+				CD9757AC610D4A51BB10B9D5 /* SNPro-Regular.ttf in Resources */,
+				79EE5D2F563A4EE5A6525007 /* SNPro-Semibold.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -388,7 +388,7 @@
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Papillon/Pods-Papillon-resources.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
-		55833B84BDB3489BAD2D4ED2 /* [Expo Dev Launcher] Strip Local Network Keys for Release */ = {
+		AEB97215B64440A6B5F06FDC /* [Expo Dev Launcher] Strip Local Network Keys for Release */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -452,15 +452,15 @@ fi
 			files = (
 				F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */,
 				F11748442D0307B40044C1D9 /* SceneDelegate.swift in Sources */,
-				60E82DF9FA2541DD8C2D7269 /* PapillonAppShortcuts.swift in Sources */,
+				4FB1E0E5628D4840863AF21A /* PapillonAppShortcuts.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		4F80DAB3E77F4CACAC21B886 /* Sources */ = {
+		DCBDADA9130343C1AC3AA583 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				F0562AE6E97B4AACA1A7B2D4 /* PapillonWidgets.swift in Sources */,
+				CDCD304CBBF0437D938ED6F1 /* PapillonWidgets.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -644,7 +644,7 @@ fi
 			};
 			name = Release;
 		};
-		2591045FBA3D4DABB729034C /* Debug */ = {
+		852C09B2BEAF412B9F3C39A4 /* Debug */ = {
 			name = Debug;
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -668,7 +668,7 @@ fi
 				DEVELOPMENT_TEAM = 7RXNP6V83P;
 			};
 		};
-		060ED76C834E4448938929B2 /* Release */ = {
+		5A14D165515145B586B3F25E /* Release */ = {
 			name = Release;
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -713,11 +713,11 @@ fi
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		15547DDDA53A4EC6825597D6 /* Build configuration list for PBXNativeTarget "PapillonWidgets" */ = {
+		D4BB5AEE2FFC449D9D8853A7 /* Build configuration list for PBXNativeTarget "PapillonWidgets" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				2591045FBA3D4DABB729034C /* Debug */,
-				060ED76C834E4448938929B2 /* Release */,
+				852C09B2BEAF412B9F3C39A4 /* Debug */,
+				5A14D165515145B586B3F25E /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -725,29 +725,29 @@ fi
 /* End XCConfigurationList section */
 
 /* Begin PBXTargetDependency section */
-		5B5DDC5B47844FE3BFB3391A /* PBXTargetDependency */ = {
+		7A25DA7A5A4A437FA8D89194 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = D7AACE6A694A4BC6AA04200B /* PapillonWidgets */;
-			targetProxy = 84459664124A495EA5BDEA1F /* PBXContainerItemProxy */;
+			target = 0AD661864E6447B898F09767 /* PapillonWidgets */;
+			targetProxy = 7BE87D3C41A54C6EB619837B /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
 /* Begin PBXContainerItemProxy section */
-		84459664124A495EA5BDEA1F /* PBXContainerItemProxy */ = {
+		7BE87D3C41A54C6EB619837B /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 83CBB9F71A601CBA00E9B192 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = D7AACE6A694A4BC6AA04200B;
+			remoteGlobalIDString = 0AD661864E6447B898F09767;
 			remoteInfo = PapillonWidgets;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-		B81402200F8641CBAF718F08 /* Embed Foundation Extensions */ = {
+		30FAD340EEBF4B138FA607AC /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				EA9847F669F849CB98932EC9 /* PapillonWidgets.appex in Embed Foundation Extensions */,
+				47E5311A5A4C418BA41FD469 /* PapillonWidgets.appex in Embed Foundation Extensions */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			name = "Embed Foundation Extensions";
