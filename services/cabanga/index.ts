@@ -18,7 +18,7 @@ import { refreshCabangaAccount } from "./refresh";
 export class Cabanga implements SchoolServicePlugin {
   displayName = "Cabanga"
   service = Services.CABANGA;
-  capabilities: Capabilities[] = [Capabilities.REFRESH, Capabilities.HOMEWORK, Capabilities.GRADES, Capabilities.ATTENDANCE, Capabilities.ATTENDANCE_PERIODS, Capabilities.TIMETABLE];
+  capabilities: Capabilities[] = [Capabilities.REFRESH, Capabilities.HOMEWORK, Capabilities.GRADES, Capabilities.ATTENDANCE, Capabilities.ATTENDANCE_PERIODS];
   session: CabangaSession | undefined = undefined;
   authData: Auth = {};
 
