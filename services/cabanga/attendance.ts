@@ -1,6 +1,6 @@
-import { Cabanga as CabangaSession } from "cabangajs";
+import { Cabanga as CabangaSession, Remark } from "cabangajs";
 
-import { Absence as SharedAbsence, Attendance } from "../shared/attendance";
+import { Absence as SharedAbsence, Attendance, Observation, ObservationType } from "../shared/attendance";
 
 type CabangaAbsence = Awaited<ReturnType<CabangaSession["getAbsences"]>>[number];
 
@@ -12,13 +12,14 @@ export async function getAttendance(
   schoolYear: number
 ): Promise<Attendance> {
   const absences = await session.getAbsences(schoolYear)
+  const remarks = await session.getRemarksList(schoolYear)
 
   return {
     createdByAccount: accountId,
     absences: toSharedAbsences(absences, accountId),
     delays: [],
     punishments: [],
-    observations: [],
+    observations: toSharedObservations(remarks, accountId),
   };
 }
 
@@ -75,4 +76,20 @@ function toSharedAbsences(
       };
     })
     .sort((a, b) => a.from.getTime() - b.from.getTime());
+}
+
+function toSharedObservations(remarks: Remark[], accountId: string): Observation[] {
+  return remarks.map((r) => {
+    const givenAt = startOfAbsence(r.date, r.hour)
+    return {
+      id: r.id,
+      givenAt,
+      sectionName: [r.authorFirstName, r.authorLastName].filter(Boolean).join(" ") || "Cabanga",
+      sectionType: remark.type === "DISCIPLINARY"
+        ? ObservationType.LogBookIssue
+        : ObservationType.Observation,
+      shouldParentsJustify: false,
+      reason: r.text,
+    }
+  })
 }
