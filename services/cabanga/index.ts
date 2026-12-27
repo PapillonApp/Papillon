@@ -1,17 +1,18 @@
 import { Cabanga as CabangaSession } from 'cabangajs';
+import { t } from 'i18next';
 
 import { Auth, Services } from "@/stores/account/types";
 import { error } from "@/utils/logger/logger";
-import { Capabilities, SchoolServicePlugin } from "../shared/types";
-import { Homework } from "../shared/homework";
-import { refreshCabangaAccount } from "./refresh";
-import { getHomeworks } from "./homework";
-import { Period, PeriodGrades } from '../shared/grade';
-import { t } from 'i18next';
-import { getGrades } from './grades';
+
 import { Attendance } from '../shared/attendance';
-import { getAttendance } from './attendance';
+import { Period, PeriodGrades } from '../shared/grade';
+import { Homework } from "../shared/homework";
 import { Kid } from '../shared/kid';
+import { Capabilities, SchoolServicePlugin } from "../shared/types";
+import { getAttendance } from './attendance';
+import { getGrades } from './grades';
+import { getHomeworks } from "./homework";
+import { refreshCabangaAccount } from "./refresh";
 
 
 export class Cabanga implements SchoolServicePlugin {
@@ -41,7 +42,7 @@ export class Cabanga implements SchoolServicePlugin {
   }
 
   async getHomeworks(weekNumber: number): Promise<Homework[]> {
-    if (!this.session) throw error("Session is not valid", "Cabanga.getGradesPeriods");
+    if (!this.session) {throw error("Session is not valid", "Cabanga.getGradesPeriods");}
     return await getHomeworks(this.session, this.accountId, weekNumber)
   }
 

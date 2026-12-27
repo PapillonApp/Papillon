@@ -1,6 +1,8 @@
-import { getDateRangeOfWeek } from "@/database/useHomework";
 import { Cabanga as CabangaSession } from "cabangajs";
 import { format } from "date-fns";
+
+import { getDateRangeOfWeek } from "@/database/useHomework";
+
 import { Homework } from "../shared/homework";
 
 export async function getHomeworks(session: CabangaSession, accountId: string, weekNumber: number): Promise<Homework[]> {

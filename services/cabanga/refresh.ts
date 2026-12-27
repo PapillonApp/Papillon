@@ -1,9 +1,9 @@
 import { Cabanga as CabangaSession } from "cabangajs";
 
-import { useAccountStore } from "@/stores/account";
-import { Auth } from "@/stores/account/types";
 import { runAuthRefresh } from "@/services/auth/coordinator";
 import { CredentialsMissingError } from "@/services/auth/errors";
+import { useAccountStore } from "@/stores/account";
+import { Auth } from "@/stores/account/types";
 
 const persistRefreshToken = (accountId: string) => async ({ refreshToken }: { refreshToken: string }) => {
   const current =

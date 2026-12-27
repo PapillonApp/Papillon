@@ -1,6 +1,8 @@
 import { Cabanga as CabangaSession } from "cabangajs";
-import { Grade, GradeScore, Period, PeriodGrades, Subject } from "../shared/grade";
+
 import { getSubjectAverage } from "@/utils/grades/algorithms/subject";
+
+import { Grade, GradeScore, Period, PeriodGrades, Subject } from "../shared/grade";
 
 type Evaluation = Awaited<ReturnType<CabangaSession["getEvaluations"]>>[number];
 
