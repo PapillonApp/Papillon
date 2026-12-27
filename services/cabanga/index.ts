@@ -11,6 +11,7 @@ import { t } from 'i18next';
 import { getGrades } from './grades';
 import { Attendance } from '../shared/attendance';
 import { getAttendance } from './attendance';
+import { Kid } from '../shared/kid';
 
 
 export class Cabanga implements SchoolServicePlugin {
@@ -47,7 +48,7 @@ export class Cabanga implements SchoolServicePlugin {
   // This is an hack because Cabanga doesn't have dated periods.
   // It has periods, but they aren't dated, they're just to display rows in the school report.
   async getGradesPeriods(): Promise<Period[]> {
-    const currentYear = (await this.session?.getSchool()).activeSchoolYear
+    const currentYear = (await this.session?.getSchool())?.activeSchoolYear
     const period: Period = {
       name: t("Grades_Scholar_Year"),
       start: new Date(currentYear, 7, 1),
@@ -59,7 +60,7 @@ export class Cabanga implements SchoolServicePlugin {
   }
 
   async getAttendancePeriods(): Promise<Period[]> {
-    const currentYear = (await this.session?.getSchool()).activeSchoolYear
+    const currentYear = (await this.session?.getSchool())?.activeSchoolYear
     const period: Period = {
       name: t("Grades_Scholar_Year"),
       start: new Date(currentYear, 7, 1),
@@ -71,12 +72,12 @@ export class Cabanga implements SchoolServicePlugin {
   }
 
   async getGradesForPeriod(period: Period, kid?: Kid): Promise<PeriodGrades> {
-    const currentYear = (await this.session?.getSchool()).activeSchoolYear
+    const currentYear = (await this.session?.getSchool())?.activeSchoolYear
     return await getGrades(this.accountId, this.session, period, currentYear)
   }
 
   async getAttendanceForPeriod(period: string): Promise<Attendance> {
-    const currentYear = (await this.session?.getSchool()).activeSchoolYear
+    const currentYear = (await this.session?.getSchool())?.activeSchoolYear
     return await getAttendance(this.session, this.accountId, currentYear)
   }
 }
