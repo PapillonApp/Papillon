@@ -42,7 +42,7 @@ export function getServiceLogo(service: Services): ImageSourcePropType {
   case Services.ALISE:
     return require("@/assets/images/alise.jpg")
   case Services.CABANGA:
-    return requires("@/assets/images/service_cabanga.png")
+    return require("@/assets/images/service_cabanga.png")
   default:
     return require("@/assets/images/turboself.png")
   }
