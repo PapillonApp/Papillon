@@ -38,7 +38,7 @@
     "@shopify/react-native-skia": "2.13.1",
     "alise-api": "^0.2.5",
     "buffer": "^6.0.3",
-    "cabangajs": "^1.1.0",
+    "cabangajs": "^1.2.0",
     "date-fns": "^4.1.0",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-simple-import-sort": "^12.1.1",
