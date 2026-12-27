@@ -1,4 +1,4 @@
-import { Cabanga as CabangaSession } from 'cabangajs';
+import { Attribution, Cabanga as CabangaSession } from 'cabangajs';
 import { t } from 'i18next';
 
 import { Auth, Services } from "@/stores/account/types";
@@ -11,7 +11,7 @@ import { Kid } from '../shared/kid';
 import { Capabilities, SchoolServicePlugin } from "../shared/types";
 import { getAttendance } from './attendance';
 import { getGrades } from './grades';
-import { getHomeworks } from "./homework";
+import { getHomeworks, setHomeworkData } from "./homework";
 import { refreshCabangaAccount } from "./refresh";
 
 
@@ -47,6 +47,14 @@ export class Cabanga implements SchoolServicePlugin {
     }
 
     error("Session is not valid", "Cabanga.getHomeworks");
+  }
+
+  async setHomeworkCompletion(homework: Homework, state: boolean | undefined): Promise<Homework> {
+    if (this.session) {
+      return await setHomeworkData(this.session, this.accountId, homework, state)
+    }
+
+    error("Session is not valid", "Cabanga.setHomeworkCompletion");
   }
 
   // This is an hack because Cabanga doesn't have dated periods.
