@@ -1,8 +1,17 @@
-import { Cabanga as CabangaSession } from 'cabangajs'
+import { Cabanga as CabangaSession } from 'cabangajs';
 
 import { Auth, Services } from "@/stores/account/types";
+import { error } from "@/utils/logger/logger";
 import { Capabilities, SchoolServicePlugin } from "../shared/types";
-import { refreshCabangaAccount } from "./refresh"
+import { Homework } from "../shared/homework";
+import { refreshCabangaAccount } from "./refresh";
+import { getHomeworks } from "./homework";
+import { Period, PeriodGrades } from '../shared/grade';
+import { t } from 'i18next';
+import { getGrades } from './grades';
+import { Attendance } from '../shared/attendance';
+import { getAttendance } from './attendance';
+
 
 export class Cabanga implements SchoolServicePlugin {
   displayName = "Cabanga"
@@ -28,5 +37,46 @@ export class Cabanga implements SchoolServicePlugin {
       return pending;
     };
     return session;
+  }
+
+  async getHomeworks(weekNumber: number): Promise<Homework[]> {
+    if (!this.session) throw error("Session is not valid", "Cabanga.getGradesPeriods");
+    return await getHomeworks(this.session, this.accountId, weekNumber)
+  }
+
+  // This is an hack because Cabanga doesn't have dated periods.
+  // It has periods, but they aren't dated, they're just to display rows in the school report.
+  async getGradesPeriods(): Promise<Period[]> {
+    const currentYear = (await this.session?.getSchool()).activeSchoolYear
+    const period: Period = {
+      name: t("Grades_Scholar_Year"),
+      start: new Date(currentYear, 7, 1),
+      end: new Date(currentYear + 1, 6, 31),
+      createdByAccount: this.accountId
+    }
+
+    return [period]
+  }
+
+  async getAttendancePeriods(): Promise<Period[]> {
+    const currentYear = (await this.session?.getSchool()).activeSchoolYear
+    const period: Period = {
+      name: t("Grades_Scholar_Year"),
+      start: new Date(currentYear, 7, 1),
+      end: new Date(currentYear + 1, 6, 31),
+      createdByAccount: this.accountId
+    }
+
+    return [period]
+  }
+
+  async getGradesForPeriod(period: Period, kid?: Kid): Promise<PeriodGrades> {
+    const currentYear = (await this.session?.getSchool()).activeSchoolYear
+    return await getGrades(this.accountId, this.session, period, currentYear)
+  }
+
+  async getAttendanceForPeriod(period: string): Promise<Attendance> {
+    const currentYear = (await this.session?.getSchool()).activeSchoolYear
+    return await getAttendance(this.session, this.accountId, currentYear)
   }
 }
