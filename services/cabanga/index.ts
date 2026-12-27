@@ -105,7 +105,7 @@ export class Cabanga implements SchoolServicePlugin {
       const currentYear = (await this.session?.getSchool())?.activeSchoolYear
       return await getAttendance(this.session, this.accountId, currentYear)
     }
-  }
 
-  error("Session is not valid", "Cabanga.getAttendanceForPeriod");
+    error("Session is not valid", "Cabanga.getAttendanceForPeriod");
+  }
 }
