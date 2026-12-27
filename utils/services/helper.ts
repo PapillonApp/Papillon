@@ -16,6 +16,8 @@ export function getServiceName(service: Services): string {
     return "Alise";
   case Services.ECOLEDIRECTE:
     return "ÉcoleDirecte";
+  case Services.CABANGA:
+    return "Cabanga";
   default:
     return "Pronote";
   }
@@ -39,7 +41,9 @@ export function getServiceLogo(service: Services): ImageSourcePropType {
     return require("@/assets/images/ecoledirecte.png")
   case Services.ALISE:
     return require("@/assets/images/alise.jpg")
-  default: 
+  case Services.CABANGA:
+    return requires("@/assets/images/service_cabanga.png")
+  default:
     return require("@/assets/images/turboself.png")
   }
 }
@@ -56,7 +60,7 @@ export function getServiceBackground(service: Services): ImageSourcePropType {
     return require("@/assets/images/card_background/ecoledirecte.png")
   case Services.ALISE:
     return require("@/assets/images/alise_background_card.png")
-  default: 
+  default:
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     return require("@/assets/images/ard_background_card.png")
   }
