@@ -42,43 +42,62 @@ export class Cabanga implements SchoolServicePlugin {
   }
 
   async getHomeworks(weekNumber: number): Promise<Homework[]> {
-    if (!this.session) {throw error("Session is not valid", "Cabanga.getGradesPeriods");}
-    return await getHomeworks(this.session, this.accountId, weekNumber)
+    if (this.session) {
+      return await getHomeworks(this.session, this.accountId, weekNumber)
+    }
+
+    error("Session is not valid", "Cabanga.getHomeworks");
   }
 
   // This is an hack because Cabanga doesn't have dated periods.
   // It has periods, but they aren't dated, they're just to display rows in the school report.
   async getGradesPeriods(): Promise<Period[]> {
-    const currentYear = (await this.session?.getSchool())?.activeSchoolYear
-    const period: Period = {
-      name: t("Grades_Scholar_Year"),
-      start: new Date(currentYear, 7, 1),
-      end: new Date(currentYear + 1, 6, 31),
-      createdByAccount: this.accountId
+    if (this.session) {
+      const currentYear = (await this.session?.getSchool())?.activeSchoolYear
+      const period: Period = {
+        name: t("Grades_Scholar_Year"),
+        start: new Date(currentYear, 7, 1),
+        end: new Date(currentYear + 1, 6, 31),
+        createdByAccount: this.accountId
+      }
+
+      return [period]
     }
 
-    return [period]
+    error("Session is not valid", "Cabanga.getGradesPeriods");
   }
 
   async getAttendancePeriods(): Promise<Period[]> {
-    const currentYear = (await this.session?.getSchool())?.activeSchoolYear
-    const period: Period = {
-      name: t("Grades_Scholar_Year"),
-      start: new Date(currentYear, 7, 1),
-      end: new Date(currentYear + 1, 6, 31),
-      createdByAccount: this.accountId
+    if (this.session) {
+      const currentYear = (await this.session?.getSchool())?.activeSchoolYear
+      const period: Period = {
+        name: t("Grades_Scholar_Year"),
+        start: new Date(currentYear, 7, 1),
+        end: new Date(currentYear + 1, 6, 31),
+        createdByAccount: this.accountId
+      }
+
+      return [period]
     }
 
-    return [period]
+    error("Session is not valid", "Cabanga.getAttendancePeriods");
   }
 
   async getGradesForPeriod(period: Period, kid?: Kid): Promise<PeriodGrades> {
-    const currentYear = (await this.session?.getSchool())?.activeSchoolYear
-    return await getGrades(this.accountId, this.session, period, currentYear)
+    if (this.session) {
+      const currentYear = (await this.session?.getSchool())?.activeSchoolYear
+      return await getGrades(this.accountId, this.session, period, currentYear)
+    }
+
+    error("Session is not valid", "Cabanga.getGradesForPeriod");
   }
 
   async getAttendanceForPeriod(period: string): Promise<Attendance> {
-    const currentYear = (await this.session?.getSchool())?.activeSchoolYear
-    return await getAttendance(this.session, this.accountId, currentYear)
+    if (this.session) {
+      const currentYear = (await this.session?.getSchool())?.activeSchoolYear
+      return await getAttendance(this.session, this.accountId, currentYear)
+    }
   }
+
+  error("Session is not valid", "Cabanga.getAttendanceForPeriod");
 }
