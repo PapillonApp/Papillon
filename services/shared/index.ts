@@ -781,6 +781,13 @@ export class AccountManager {
       return new module.Appscho(service.id);
     }
 
+    if (service.serviceId === Services.CABANGA) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const module = require("@/services/cabanga/index");
+      return new module.Cabanga(service.id);
+    }
+
+
     if (service.serviceId === Services.MOCK_DATA) {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const module = require("@/services/mock/index");

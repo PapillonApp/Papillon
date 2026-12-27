@@ -2,6 +2,7 @@ import { Assignment } from "skolengojs";
 
 import { Attachment } from "@/services/shared/attachment";
 import { GenericInterface } from "@/services/shared/types";
+import { Attribution } from "cabangajs";
 
 /**
  *  This interface defines the general structure of a homework object.
@@ -27,7 +28,7 @@ export interface Homework extends GenericInterface{
   evaluation: boolean;
   custom: boolean;
   progress?: number;
-	ref?: Assignment;
+	ref?: Assignment | Attribution;
 }
 
 export enum ReturnFormat {

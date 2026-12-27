@@ -115,6 +115,17 @@ export function GetSupportedServices(redirect: (path: { pathname: string, option
       type: ["univ"],
       onPress: () => { redirect({ pathname: './appscho/list' }) }
     },
+    {
+      name: "cabanga",
+      title: t("ONBOARDING_SERVICE_CABANGA"),
+      type: ["school"],
+      image: require("@/assets/images/service_cabanga.png"),
+      onPress: () => {
+        redirect({ pathname: './services/cabanga/webview' })
+      },
+      variant: 'service' as const,
+      color: 'light' as const,
+    }
   ]
 }
 

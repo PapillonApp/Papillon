@@ -5,6 +5,7 @@ import { Identification } from "ezly";
 import { SessionHandle } from "@blockshub/pawnote-lts";
 import { Client as ArdClient } from "@blockshub/blocksrd";
 import { Skolengo as SkolengoSession } from "skolengojs";
+import type { Cabanga as CabangaSession } from "cabangajs";
 import { Client as TurboselfClient } from "turboself-api";
 
 import { Appscho } from "@/services/appscho";
@@ -35,6 +36,7 @@ import { Skolengo } from "../skolengo";
 import { TurboSelf } from "../turboself";
 import { Balance } from "./balance";
 import { Kid } from "./kid";
+import { Cabanga } from "../cabanga";
 
 export interface ServiceFailure {
   service: Services;
@@ -62,6 +64,7 @@ export interface SchoolServicePlugin {
     | MultiClient
     | SessionHandle
     | SkolengoSession
+    | CabangaSession
     | Client
     | ArdClient
     | TurboselfClient
@@ -70,7 +73,7 @@ export interface SchoolServicePlugin {
 
   refreshAccount: (
     credentials: Auth
-  ) => Promise<Pronote | Skolengo | EcoleDirecte | Multi | TurboSelf | ARD | Izly | Alise | Appscho | MockData>;
+  ) => Promise<Pronote | Skolengo | EcoleDirecte | Multi | TurboSelf | ARD | Izly | Alise | Appscho | Cabanga | MockData>;
   isTokenValid?: () => boolean;
   getKids?: () => Kid[];
   getCanteenKind?: () => CanteenKind;

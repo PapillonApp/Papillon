@@ -86,6 +86,10 @@ export default function OnboardingLayout() {
           options={{ headerShown: false, title: "", presentation: "formSheet" }}
         />
         <Stack.Screen
+          name="services/cabanga"
+          options={{ headerShown: false, title: "", presentation: "formSheet" }}
+        />
+        <Stack.Screen
           name="services/multi"
           options={{ headerShown: false, title: "", presentation: "formSheet" }}
         />
