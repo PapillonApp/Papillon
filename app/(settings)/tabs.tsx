@@ -23,6 +23,9 @@ const SettingsTabs = () => {
     ? disabledTabsByAccount[lastUsedAccount]
     : settingsStore?.disabledTabs) || [];
 
+  const startTabByAccount = settingsStore?.startTabByAccount || {};
+  const startTab = (lastUsedAccount && startTabByAccount[lastUsedAccount]) || "home";
+
   const tabs = [
     {
       id: "calendar",
@@ -43,6 +46,15 @@ const SettingsTabs = () => {
       enabled: !disabledTabs.includes("grades"),
     },
   ];
+
+  const setStartTab = (tabId: string) => {
+    if (!lastUsedAccount) {
+      return;
+    }
+    mutateProperty("personalization", {
+      startTabByAccount: { ...startTabByAccount, [lastUsedAccount]: tabId },
+    });
+  };
 
   const toggleTab = (tabId: string) => {
     const nextDisabledTabs = disabledTabs.includes(tabId)
@@ -68,7 +80,18 @@ const SettingsTabs = () => {
         disabledTabsByAccount: nextDisabledTabsByAccount,
       });
     }
+
+    // A hidden tab cannot stay the one the app opens on.
+    if (tabId === startTab && nextDisabledTabs.includes(tabId)) {
+      setStartTab("home");
+    }
   };
+
+  // Home cannot be hidden, a hidden tab cannot be opened on.
+  const startTabs = [
+    { id: "home", name: t("Tab_Home"), icon: "home" },
+    ...tabs.filter(tab => tab.enabled),
+  ];
 
   return (
     <List
@@ -91,6 +114,27 @@ const SettingsTabs = () => {
               onValueChange={() => toggleTab(tab.id)}
             />
           </List.Trailing>
+        </List.Item>
+      ))}
+
+      <List.SectionTitle>
+        <List.Label>{t("Settings_Tabs_Start_Title")}</List.Label>
+      </List.SectionTitle>
+      {startTabs.map(tab => (
+        <List.Item key={`start-${tab.id}`} onPress={() => setStartTab(tab.id)}>
+          <List.Leading>
+            <Icon>
+              <Papicons name={tab.icon} />
+            </Icon>
+          </List.Leading>
+          <Typography variant="title">{tab.name}</Typography>
+          {tab.id === startTab && (
+            <List.Trailing>
+              <Icon size={22} papicon>
+                <Papicons name={"Check"} color={colors.primary} />
+              </Icon>
+            </List.Trailing>
+          )}
         </List.Item>
       ))}
     </List>

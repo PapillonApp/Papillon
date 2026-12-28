@@ -63,6 +63,8 @@ export interface Personalization {
   wallpapersByAccount?: Record<string, AccountWallpaper>;
   disabledTabs?: string[];
   disabledTabsByAccount?: Record<string, string[]>;
+  /** Tab the app opens on, by account. Home when unset. */
+  startTabByAccount?: Record<string, string>;
   gradesSortMethod?: string;
   gradesPeriodName?: string;
   installedVersion?: string;
