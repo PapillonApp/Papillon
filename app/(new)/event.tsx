@@ -109,7 +109,7 @@ export default function NewEventScreen() {
     <>
       <NativeHeaderSide side="Left">
         {Platform.OS === "android" ? (
-          <HeaderBackButton onPress={() => router.back()} />
+          <HeaderBackButton tintColor={colors.text} onPress={() => router.back()} />
         ) : (
           <NativeHeaderPressable onPress={() => { router.back() }}>
             <Icon>

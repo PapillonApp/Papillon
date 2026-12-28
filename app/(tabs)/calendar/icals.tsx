@@ -74,7 +74,7 @@ export default function TabOneScreen() {
     >
       {Platform.OS === "android" && (
         <NativeHeaderSide side="Left">
-          <HeaderBackButton onPress={() => router.back()} />
+          <HeaderBackButton tintColor={colors.text} onPress={() => router.back()} />
         </NativeHeaderSide>
       )}
       <List>
