@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useAccountStore } from "@/stores/account";
+import { allowAllAuthRetries } from "@/services/auth/coordinator";
 import type { AccountManager } from "@/services/shared";
 import { getManager } from "@/services/shared";
 import { Homework } from "@/services/shared/homework";
@@ -172,12 +173,14 @@ export const useHomeworkData = (weeks: number[], alert: any) => {
   }, [weeksKey, fetchWeek]);
 
   const managerRef = useRef(manager);
+  const refreshVersionRef = useRef(manager?.refreshVersion);
   const handleManager = useCallback((updatedManager: AccountManager) => {
     // The subscription is re-established whenever `fetchWeek` changes, and fires
     // straight away with the manager already in hand: only an actually new
-    // manager is worth re-fetching every week for.
-    if (managerRef.current === updatedManager) { return; }
+    // manager or a finished refresh is worth re-fetching every week for.
+    if (managerRef.current === updatedManager && refreshVersionRef.current === updatedManager.refreshVersion) { return; }
     managerRef.current = updatedManager;
+    refreshVersionRef.current = updatedManager.refreshVersion;
     setManager(updatedManager);
     fetchedWeeks.current.clear();
     setLoadError(null);
@@ -198,6 +201,7 @@ export const useHomeworkData = (weeks: number[], alert: any) => {
   const handleRefresh = useCallback(
     async (week: number) => {
       setRefreshingWeek(week);
+      allowAllAuthRetries();
       try {
         await fetchWeek(week, manager, true);
       } finally {

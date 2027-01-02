@@ -12,18 +12,14 @@ export async function fetchEDGradePeriods(
   session: Client,
   accountId: string
 ): Promise<Period[]> {
-  try {
-    const overview = await session.marks.getMark();
-    return overview.periodes.map(period => ({
-      name: period.periode,
-      id: period.codePeriode,
-      start: new Date(period.dateDebut),
-      end: new Date(period.dateFin),
-      createdByAccount: accountId,
-    }));
-  } catch {
-    return [];
-  }
+  const overview = await session.marks.getMark();
+  return overview.periodes.map(period => ({
+    name: period.periode,
+    id: period.codePeriode,
+    start: new Date(period.dateDebut),
+    end: new Date(period.dateFin),
+    createdByAccount: accountId,
+  }));
 }
 
 export async function fetchEDGrades(
@@ -31,93 +27,93 @@ export async function fetchEDGrades(
   accountId: string,
   period: Period
 ): Promise<PeriodGrades> {
-  try {
-    const overview = await session.marks.getMark();
-    const periodReport = overview.periodes.find(
-      item => item.codePeriode === period.id || item.idPeriode === period.id
-    );
-    const grades = getGradesForPeriod(overview.notes, period);
+  const overview = await session.marks.getMark();
+  const periodReport = overview.periodes.find(
+    item => item.codePeriode === period.id || item.idPeriode === period.id || item.periode === period.name
+  );
 
-    if (!periodReport) {
-      warn("Invalid grades data structure or period not found");
-      return emptyPeriodGrades(accountId);
+  if (!periodReport) {
+    warn("Invalid grades data structure or period not found");
+    return emptyPeriodGrades(accountId);
+  }
+
+  const grades = getGradesForPeriod(overview.notes, { ...period, id: periodReport.codePeriode });
+
+  const subjects: Record<string, Subject> = {};
+  const skillColors = {
+    insufficient: overview.parametrage.couleurEval1,
+    weak: overview.parametrage.couleurEval2,
+    almostProficient: overview.parametrage.couleurEval3,
+    satisfactory: overview.parametrage.couleurEval4,
+  };
+  const allMappedGrades: Grade[] = grades.map(g => ({
+      id: String(g.id),
+      subjectId: g.codeMatiere,
+      subjectName: g.libelleMatiere,
+      description: g.devoir?.trim() || g.commentaire?.trim() || "",
+      givenAt: new Date(g.date),
+      subjectFile: undefined,
+      correctionFile: undefined,
+      bonus: false,
+      optional: g.nonSignificatif,
+      outOf: parseGradeValue(g.noteSur),
+      coefficient: g.nonSignificatif ? 0 : parseNumericValue(g.coef, 1) ?? 1,
+      studentScore: parseGradeValue(g.valeur),
+      averageScore: parseGradeValue(g.moyenneClasse),
+      minScore: parseGradeValue(g.minClasse),
+      maxScore: parseGradeValue(g.maxClasse),
+      createdByAccount: accountId,
+      skills: g.elementsProgramme.map(s => ({
+        name: s.libelleCompetence,
+        description: s.descriptif,
+        score: parseSkillLevel(parseInt(s.valeur), skillColors),
+      })),
+  }))
+
+  for (const subject of periodReport.ensembleMatieres?.disciplines ?? []) {
+    if (subject.sousMatiere && subjects[subject.codeMatiere]) {
+      continue
     }
 
-    const subjects: Record<string, Subject> = {};
-    const skillColors = {
-      insufficient: overview.parametrage.couleurEval1,
-      weak: overview.parametrage.couleurEval2,
-      almostProficient: overview.parametrage.couleurEval3,
-      satisfactory: overview.parametrage.couleurEval4,
-    };
-    const allMappedGrades: Grade[] = grades.map(g => ({
-        id: String(g.id),
-        subjectId: g.codeMatiere,
-        subjectName: g.libelleMatiere,
-        description: g.devoir?.trim() || g.commentaire?.trim() || "",
-        givenAt: new Date(g.date),
-        subjectFile: undefined,
-        correctionFile: undefined,
-        bonus: false,
-        optional: g.nonSignificatif,
-        outOf: parseGradeValue(g.noteSur),
-        coefficient: parseNumericValue(g.coef, 1) ?? 1,
-        studentScore: parseGradeValue(g.valeur),
-        averageScore: parseGradeValue(g.moyenneClasse),
-        minScore: parseGradeValue(g.minClasse),
-        maxScore: parseGradeValue(g.maxClasse),
-        createdByAccount: accountId,
-        skills: g.elementsProgramme.map(s => ({
-          name: s.libelleCompetence,
-          description: s.descriptif,
-          score: parseSkillLevel(parseInt(s.valeur), skillColors),
-        })),
-    }))
+    const parsedAverage = parseGradeValue(subject.moyenne)
+    const parsedClassAverage = parseGradeValue(subject.moyenneClasse)
+    const parsedMaximum = parseGradeValue(subject.moyenneMax)
+    const parsedMinimum = parseGradeValue(subject.moyenneMin)
+    const grades = allMappedGrades.filter(grade => grade.subjectId === subject.codeMatiere)
+    const computedAverage = getSubjectAverage(grades)
+    const computedClassAverage = getSubjectAverageByProperty(grades, "averageScore")
+    const computedMaximum = getSubjectAverageByProperty(grades, "maxScore")
+    const computedMinimum = getSubjectAverageByProperty(grades, "minScore")
 
-    for (const subject of periodReport.ensembleMatieres?.disciplines ?? []) {
-      const parsedAverage = parseGradeValue(subject.moyenne)
-      const parsedClassAverage = parseGradeValue(subject.moyenneClasse)
-      const parsedMaximum = parseGradeValue(subject.moyenneMax)
-      const parsedMinimum = parseGradeValue(subject.moyenneMin)
-      const grades = allMappedGrades.filter(grade => grade.subjectId === subject.codeMatiere)
-      const computedAverage = getSubjectAverage(grades)
-      const computedClassAverage = getSubjectAverageByProperty(grades, "averageScore")
-      const computedMaximum = getSubjectAverageByProperty(grades, "maxScore")
-      const computedMinimum = getSubjectAverageByProperty(grades, "minScore")
-
-      subjects[subject.codeMatiere] = {
-        id: subject.codeMatiere,
-        name: subject.discipline,
-        studentAverage: parsedAverage.disabled && computedAverage >= 0 ? { value: computedAverage } : parsedAverage,
-        classAverage: parsedClassAverage.disabled && computedClassAverage >= 0 ? { value: computedClassAverage } : parsedClassAverage,
-        maximum: parsedMaximum.disabled && computedMaximum >= 0 ? { value: computedMaximum } : parsedMaximum,
-        minimum: parsedMinimum.disabled && computedMinimum >= 0 ? { value: computedMinimum } : parsedMinimum,
-        outOf: { value: 20 },
-        grades
-      }
+    subjects[subject.codeMatiere] = {
+      id: subject.codeMatiere,
+      name: subject.discipline,
+      studentAverage: parsedAverage.disabled && computedAverage >= 0 ? { value: computedAverage } : parsedAverage,
+      classAverage: parsedClassAverage.disabled && computedClassAverage >= 0 ? { value: computedClassAverage } : parsedClassAverage,
+      maximum: parsedMaximum.disabled && computedMaximum >= 0 ? { value: computedMaximum } : parsedMaximum,
+      minimum: parsedMinimum.disabled && computedMinimum >= 0 ? { value: computedMinimum } : parsedMinimum,
+      outOf: { value: 20 },
+      grades
     }
+  }
 
-    const subjectValues = Object.values(subjects).filter(subject => subject.grades?.length)
-    const average = getAverageScore(
-      parseGradeValue(periodReport.ensembleMatieres?.moyenneGenerale),
-      subjectValues,
-      "studentAverage"
-    )
-    const classAverage = getAverageScore(
-      parseGradeValue(periodReport.ensembleMatieres?.moyenneClasse),
-      subjectValues,
-      "classAverage"
-    )
+  const subjectValues = Object.values(subjects).filter(subject => subject.grades?.length)
+  const average = getAverageScore(
+    parseGradeValue(periodReport.ensembleMatieres?.moyenneGenerale),
+    subjectValues,
+    "studentAverage"
+  )
+  const classAverage = getAverageScore(
+    parseGradeValue(periodReport.ensembleMatieres?.moyenneClasse),
+    subjectValues,
+    "classAverage"
+  )
 
-    return {
-      studentOverall: average,
-      classAverage,
-      subjects: subjectValues,
-      createdByAccount: accountId
-    }
-  } catch (error) {
-    warn(String(error));
-    return emptyPeriodGrades(accountId)
+  return {
+    studentOverall: average,
+    classAverage,
+    subjects: subjectValues,
+    createdByAccount: accountId
   }
 }
 

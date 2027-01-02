@@ -71,7 +71,9 @@ export function usePeriodsData(): UsePeriodsDataResult {
       setCurrentPeriodState(prev => {
         // Keep the current selection alive if it still exists in the new list.
         if (prev) {
-          const stillThere = sorted.find(p => p.id === prev.id);
+          const stillThere = sorted.find(
+            p => p.id === prev.id || (p.name === prev.name && p.createdByAccount === prev.createdByAccount)
+          );
           if (stillThere) { return stillThere; }
         }
 

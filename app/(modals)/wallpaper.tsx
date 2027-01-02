@@ -22,15 +22,20 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import NativeSegmentedControl from "@/ui/native/NativeSegmentedControl"
 import { generateMeshGradient } from "@/utils/generative"
 import { applyGradientWallpaper, setAccountWallpaper, useAccountWallpaper, Gradient, GRADIENT_HEIGHT, GRADIENT_PALETTE, GRADIENT_WIDTH, isGradient, randomGradient, randomSeed } from "@/utils/gradientWallpaper"
+import { error as logError, warn } from "@/utils/logger/logger"
+import { fetchRadianceWallpapers, RADIANCE_ICON, RADIANCE_LINK } from "@/utils/wallpapers/radiance"
 
 const COLLECTIONS_SOURCE = "https://raw.githubusercontent.com/PapillonApp/datasets/refs/heads/main/wallpapers/index.json";
 
 
 interface Collection {
   name: string;
-  icon?: string;
+  // Remote URL from the datasets index, or a bundled asset
+  icon?: string | number;
   link?: string;
   images: Wallpaper[];
+  // Live source that loads more wallpapers when its row is scrolled to the end
+  source?: "radiance";
 }
 
 const WallpaperModal = () => {
@@ -41,13 +46,43 @@ const WallpaperModal = () => {
   const [collections, setCollections] = useState<Collection[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const radiancePage = useRef(1);
+  const [radianceHasMore, setRadianceHasMore] = useState(false);
+  const [radianceLoading, setRadianceLoading] = useState(false);
 
   const fetchCollections = async (isRefresh = false) => {
     try {
       if (isRefresh) setRefreshing(true);
-      const response = await fetch(COLLECTIONS_SOURCE);
-      const data = await response.json();
-      setCollections(data);
+      const [datasets, radiance] = await Promise.allSettled([
+        fetch(COLLECTIONS_SOURCE).then((response) => response.json() as Promise<Collection[]>),
+        fetchRadianceWallpapers(1),
+      ]);
+      if (datasets.status === "rejected") throw datasets.reason;
+
+      if (radiance.status === "rejected") {
+        warn(`Radiance collections unavailable, using the static set: ${String(radiance.reason)}`);
+        // Radiance leads the list, the static set standing in for the live one
+        setCollections([
+          ...datasets.value.filter((collection) => collection.name === "Radiance").map((collection) => ({ ...collection, icon: RADIANCE_ICON })),
+          ...datasets.value.filter((collection) => collection.name !== "Radiance"),
+        ]);
+        return;
+      }
+
+      // The live Radiance wallpapers replace the static Radiance set of the datasets index
+      radiancePage.current = 1;
+      setRadianceHasMore(radiance.value.hasMore);
+      // Radiance leads the list to put it forward
+      setCollections([
+        {
+          name: "Radiance",
+          icon: RADIANCE_ICON,
+          link: RADIANCE_LINK,
+          images: radiance.value.wallpapers,
+          source: "radiance",
+        },
+        ...datasets.value.filter((collection) => collection.name !== "Radiance"),
+      ]);
     } catch (error) {
       setError(error as string);
     } finally {
@@ -58,6 +93,32 @@ const WallpaperModal = () => {
   useEffect(() => {
     fetchCollections();
   }, []);
+
+  const loadMoreRadiance = async () => {
+    if (radianceLoading || !radianceHasMore) return;
+    setRadianceLoading(true);
+    try {
+      // A page can hold only exclusive collections: keep going until something new shows up
+      let page = radiancePage.current;
+      let next;
+      do {
+        page += 1;
+        next = await fetchRadianceWallpapers(page);
+      } while (next.wallpapers.length === 0 && next.hasMore);
+
+      radiancePage.current = page;
+      setRadianceHasMore(next.hasMore);
+      setCollections((previous) => previous.map((collection) => {
+        if (collection.source !== "radiance") return collection;
+        const known = new Set(collection.images.map((image) => image.id));
+        return { ...collection, images: [...collection.images, ...next.wallpapers.filter((image) => !known.has(image.id))] };
+      }));
+    } catch (err) {
+      warn(`Could not load more Radiance wallpapers: ${String(err)}`);
+    } finally {
+      setRadianceLoading(false);
+    }
+  };
 
   // Getting here is the whole point of the home tip pointing at the palette
   // button, however the user got here. Retire it rather than leave it waiting
@@ -90,13 +151,14 @@ const WallpaperModal = () => {
     if (tab === "images" && collections.length > 0 && currentWallpaper) {
       const collectionIndex = collections.findIndex((collection) => collection.images.find((image) => image.id === currentWallpaper.id));
       if (collectionIndex > 0) {
-        setTimeout(() => {
+        const timer = setTimeout(() => {
           flatListRef.current?.scrollToIndex({
             index: collectionIndex,
             animated: true,
             viewOffset: Platform.OS === "ios" ? headerHeight : 0,
           });
         }, 10);
+        return () => clearTimeout(timer);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -104,18 +166,22 @@ const WallpaperModal = () => {
 
   const wallpaperDirectory = new Directory(Paths.document, "wallpapers");
 
+  const selectImageWallpaper = (nextWallpaper: Wallpaper) => {
+    clearTimeout(applyTimeout.current);
+    pendingGradient.current = null;
+    setAccountWallpaper({ wallpaper: nextWallpaper, lastImageWallpaper: nextWallpaper })
+  };
+
   const downloadAndSelect = (wallpaper: Wallpaper) => {
     const fileName = `${wallpaper.id}.jpg`;
 
     const wallpaperFile = new File(wallpaperDirectory, fileName);
     if (wallpaperFile.exists) {
-      setAccountWallpaper({
-        wallpaper: {
-          id: wallpaper.id,
-          path: {
-            directory: wallpaperDirectory.name,
-            name: wallpaperFile.name
-          }
+      selectImageWallpaper({
+        id: wallpaper.id,
+        path: {
+          directory: wallpaperDirectory.name,
+          name: wallpaperFile.name
         }
       })
       return;
@@ -127,13 +193,11 @@ const WallpaperModal = () => {
       wallpaperDirectory.create();
     }
     File.downloadFileAsync(wallpaper.url!, wallpaperFile).then((result) => {
-      setAccountWallpaper({
-        wallpaper: {
-          id: wallpaper.id,
-          path: {
-            directory: wallpaperDirectory.name,
-            name: result.name
-          }
+      selectImageWallpaper({
+        id: wallpaper.id,
+        path: {
+          directory: wallpaperDirectory.name,
+          name: result.name
         }
       })
     }).finally(() => {
@@ -141,39 +205,39 @@ const WallpaperModal = () => {
     })
   }
 
-  const uploadCustomWallpaper = () => {
+  const uploadCustomWallpaper = async () => {
     try {
-      ImagePicker.launchImageLibraryAsync({
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
         allowsEditing: true,
         aspect: [4, 3],
         quality: 1,
-      }).then((result) => {
-        if (result.canceled) return;
+      });
+      if (result.canceled || !result.assets?.[0]) return;
 
-        const asset = result.assets[0];
-        const sourceFile = new File(asset.uri);
+      if (!wallpaperDirectory.exists) {
+        wallpaperDirectory.create();
+      }
 
-        if (!wallpaperDirectory.exists) {
-          wallpaperDirectory.create();
+      const now = Date.now();
+      const destFile = new File(wallpaperDirectory, `custom:${now}.jpg`);
+      new File(result.assets[0].uri).copy(destFile);
+
+      if (isGradient(currentWallpaper) && currentWallpaper?.path?.name) {
+        const gradientFile = new File(wallpaperDirectory, currentWallpaper.path.name);
+        if (gradientFile.exists) gradientFile.delete();
+      }
+
+      selectImageWallpaper({
+        id: `custom:${now}`,
+        path: {
+          directory: wallpaperDirectory.name,
+          name: destFile.name
         }
-
-        const newFileName = `custom:${Date.now()}.jpg`;
-        const destFile = new File(wallpaperDirectory, newFileName);
-
-        sourceFile.copy(destFile);
-
-        setAccountWallpaper({
-          wallpaper: {
-            id: `custom:${Date.now()}`,
-            path: {
-              directory: wallpaperDirectory.name,
-              name: destFile.name
-            }
-          }
-        })
       })
-    } catch (error) {
-      console.log(error);
+      setTab("images");
+    } catch (err) {
+      logError(`Failed to upload custom wallpaper: ${String(err)}`);
     }
   }
 
@@ -219,18 +283,27 @@ const WallpaperModal = () => {
     }
   };
 
-  const downloadsSize = (wallpaperDirectory.info().size / (1024 * 1024)).toFixed(2) + " MB";
+  const downloadsSize = ((wallpaperDirectory.exists ? wallpaperDirectory.info().size ?? 0 : 0) / (1024 * 1024)).toFixed(2) + " MB";
 
   const clearWallpaper = () => {
-    setAccountWallpaper({ wallpaper: undefined })
+    clearTimeout(applyTimeout.current);
+    pendingGradient.current = null;
+    if (isGradient(currentWallpaper) && currentWallpaper?.path?.name) {
+      const gradientFile = new File(wallpaperDirectory, currentWallpaper.path.name);
+      if (gradientFile.exists) gradientFile.delete();
+    }
+    setAccountWallpaper({ wallpaper: null, lastImageWallpaper: undefined, wallpaperGradient: undefined })
   };
 
   const clearDownloads = () => {
-    wallpaperDirectory.delete();
+    clearTimeout(applyTimeout.current);
+    pendingGradient.current = null;
+    if (wallpaperDirectory.exists) wallpaperDirectory.delete();
     // Downloads are shared by every account: drop all references to them
     mutateProperty("personalization", {
-      wallpaper: undefined,
+      wallpaper: null,
       lastImageWallpaper: undefined,
+      wallpaperGradient: undefined,
       wallpapersByAccount: {}
     })
   };
@@ -250,6 +323,9 @@ const WallpaperModal = () => {
       <FlatList
         ref={flatListRef}
         data={tab === "images" ? collections : []}
+        onScrollToIndexFailed={({ index, averageItemLength }) => {
+          flatListRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: true });
+        }}
         onLayout={(e) => setListHeight(e.nativeEvent.layout.height)}
         // The gradient editor fills the visible sheet (the preview stretches), so there's nothing to scroll
         scrollEnabled={tab === "images"}
@@ -276,7 +352,7 @@ const WallpaperModal = () => {
             <Stack direction="horizontal" alignItems="center" gap={8} padding={[16, 10]}>
               {item.icon &&
                 <Image
-                  source={{ uri: item.icon }}
+                  source={typeof item.icon === "number" ? item.icon : { uri: item.icon }}
                   style={{
                     width: 24,
                     height: 24,
@@ -309,6 +385,13 @@ const WallpaperModal = () => {
                 { length: 160 + 6, offset: (160 + 6) * index, index }
               )}
               initialScrollIndex={item.images.findIndex((image) => image.id === currentWallpaper?.id) !== -1 ? item.images.findIndex((image) => image.id === currentWallpaper?.id) : undefined}
+              onEndReached={item.source === "radiance" ? loadMoreRadiance : undefined}
+              onEndReachedThreshold={1}
+              ListFooterComponent={item.source === "radiance" && radianceLoading ? (
+                <View style={{ width: 60, height: 100, justifyContent: "center", alignItems: "center" }}>
+                  <ActivityIndicator />
+                </View>
+              ) : undefined}
             />
           </View>
         )}
@@ -522,6 +605,7 @@ const WallpaperImage = ({ item, onPress, selectedId, isDownloading }: { item: Wa
           style={{ width: "100%", height: "100%", borderRadius: 12 }}
           onLoad={() => setImageLoaded(true)}
         />
+
       </View>
     </Pressable>
   );

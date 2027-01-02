@@ -47,7 +47,7 @@ export const GRADIENT_PALETTE = [
 export const GRADIENT_HEIGHT = 800;
 export const GRADIENT_WIDTH = Math.round(GRADIENT_HEIGHT * Dimensions.get("window").width / 400);
 
-export const isGradient = (wallpaper?: Wallpaper) => wallpaper?.id.startsWith("gradient:") ?? false;
+export const isGradient = (wallpaper?: Wallpaper | null) => wallpaper?.id.startsWith("gradient:") ?? false;
 
 export const randomSeed = () => Math.floor(Math.random() * 1e9);
 

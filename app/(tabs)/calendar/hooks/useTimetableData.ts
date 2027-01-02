@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTimetable } from '@/database/useTimetable';
 import { useLoadErrorAlert } from '@/hooks/useLoadErrorAlert';
 import { useManagerSubscription } from '@/hooks/useManagerSubscription';
+import { allowAllAuthRetries } from "@/services/auth/coordinator";
 import type { AccountManager } from "@/services/shared";
 import { getManager } from "@/services/shared";
 import { Capabilities, ServiceFailure } from "@/services/shared/types";
@@ -22,6 +23,7 @@ export function useTimetableData(weekNumber: number, currentDate: Date = new Dat
   const fetchedWeeks = useRef<Set<string>>(new Set());
 
   const [manager, setManager] = useState(() => getManager(true));
+  const [managerEpoch, setManagerEpoch] = useState(0);
 
   // Read through selectors: switching accounts has to rebuild `services`, or the
   // filter below would keep matching the previous account and hide every course.
@@ -104,10 +106,11 @@ export function useTimetableData(weekNumber: number, currentDate: Date = new Dat
 
   useEffect(() => {
     fetchWeeklyTimetable(weekNumber);
-  }, [weekNumber, fetchWeeklyTimetable]);
+  }, [weekNumber, managerEpoch, fetchWeeklyTimetable]);
 
   const handleManager = useCallback((updatedManager: AccountManager) => {
     setManager(updatedManager);
+    setManagerEpoch(prev => prev + 1);
     fetchedWeeks.current.clear();
     setError(null);
   }, []);
@@ -130,6 +133,7 @@ export function useTimetableData(weekNumber: number, currentDate: Date = new Dat
 
   const handleRefresh = useCallback(() => {
     setRefresh(prev => prev + 1);
+    allowAllAuthRetries();
     fetchWeeklyTimetable(weekNumber, true);
   }, [fetchWeeklyTimetable, weekNumber]);
 

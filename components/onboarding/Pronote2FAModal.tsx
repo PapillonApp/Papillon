@@ -75,7 +75,7 @@ export function Pronote2FAModal({ doubleAuthSession, doubleAuthError, setChallen
         store.updateServiceAuthData(relinkServiceId, auth)
         store.setLastUsedAccount(relinkAccountId)
         setChallengeModalVisible(false)
-        return router.replace("/");
+        return router.dismissTo("/");
       }
 
       const account = {
@@ -98,12 +98,8 @@ export function Pronote2FAModal({ doubleAuthSession, doubleAuthError, setChallen
       store.addAccount(account)
       store.setLastUsedAccount(deviceId)
 
-      router.push({
-        pathname: "../end/color",
-        params: {
-          accountId: deviceId
-        }
-      });
+      setChallengeModalVisible(false)
+      return router.dismissTo("/");
     } catch (error) {
       return alert.showAlert({
         title: t("Alert_Auth_Error"),
